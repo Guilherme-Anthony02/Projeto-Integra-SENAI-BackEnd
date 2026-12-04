@@ -1,48 +1,91 @@
-# ResPro — Back-end
 
-API REST em ASP.NET Core (.NET 8), Entity Framework Core, MySQL (Pomelo) e Swagger.
+# ResPro - Sistema de Gestão de Resíduos Industriais
 
-## Abrir no Visual Studio
+## Sobre o projeto
 
-1. Extraia o ZIP e abra `ResPro.sln` no Visual Studio 2022 com a carga de trabalho ASP.NET e desenvolvimento Web e o SDK .NET 8.
-2. Restaure os pacotes NuGet. Defina `ResPro.Api` como projeto de inicialização.
-3. Execute com o perfil `https`. O Swagger ficará em https://localhost:7077/swagger (perfil de desenvolvimento).
+O ResPro é um sistema desenvolvido como Projeto Integrador do curso de Programador Full Stack do SENAI, com o objetivo de facilitar a gestão, comercialização e destinação de resíduos industriais.
 
-## Pastas
+A plataforma permite que empresas gerenciem seus resíduos e negociem materiais que podem ser reaproveitados por outras empresas, contribuindo para a sustentabilidade e a economia circular.
 
-- `Controllers/`: endpoints HTTP de cada módulo.
-- `DTOs/`: classes de entrada e saída da API; não retorne a entidade Usuario com a senha.
-- `Services/`: regras de negócio de cada módulo, quando necessárias.
-- `Models/`: entidades do banco; mantidas juntas porque possuem relacionamentos entre módulos.
-- `Data/`: contexto Entity Framework, responsável pelo mapeamento do MySQL.
-- `Properties/`: configurações de execução do Visual Studio.
-- `Program.cs`: registro dos serviços, Swagger, CORS e conexão.
+## Funcionalidades
 
-Divisão das pastas de Controllers, DTOs e Services: A — Nicollas (sistema e usuários), B — Hélio (gestão de resíduos), C — Ronaldo (marketplace), D — Guilherme (negociações).
+- Cadastro e gerenciamento de empresas e usuários;
+- Autenticação e controle de acesso por cargo;
+- Cadastro de resíduos, lotes e locais de armazenamento;
+- Marketplace para venda, doação e troca de resíduos;
+- Gerenciamento de anúncios;
+- Negociações entre empresas;
+- Troca de mensagens durante as negociações;
+- Registro e acompanhamento de destinações;
+- Painéis administrativos e de gestão.
 
-## Configurar MySQL
+## Tecnologias utilizadas
 
-Use o banco real do projeto, criado previamente pelo grupo. Não há criação automática de banco nem inserção de registros.
-No Visual Studio, clique com o botão direito em ResPro.Api > Gerenciar Segredos do Usuário. Configure a chave `ConnectionStrings:ResiControl` com a string real do MySQL. Não publique senhas no GitHub.
+### Front-end
+- Angular
+- TypeScript
+- HTML
+- CSS
 
-Formato (substitua os campos pelos valores reais):
+### Back-end
+- C#
+- ASP.NET Core
+- Entity Framework Core
 
-```json
-{
-  "ConnectionStrings": {
-    "ResiControl": "Server=HOST;Port=3306;Database=NOME_DO_BANCO;User=USUARIO;Password=SENHA;"
-  }
-}
+### Banco de dados
+- MySQL
+
+### Ferramentas
+- Git e GitHub
+- Visual Studio Code
+- Swagger (documentação e testes da API)
+
+## Divisão do projeto
+
+| Integrante | Módulo | Responsabilidade |
+|---|---|---|
+| Nicollas | A | Sistema e usuários |
+| Hélio | B | Gestão de resíduos |
+| Ronaldo | C | Marketplace |
+| Guilherme | D | Negociações |
+
+## Estrutura do front-end
+
+- component_A: Sistema e usuários.
+- component_B: Gestão de resíduos.
+- component_C: Marketplace.
+- component_D: Negociações.
+- shared: Recursos compartilhados entre os módulos.
+- environments: Configurações de comunicação com a API.
+
+## Como executar o front-end
+
+Instale as dependências:
+
+```bash
+npm install
 ```
 
-Sem configuração, o Swagger pode abrir, mas o contexto não estará registrado. Com a conexão configurada, o MySQL deve estar ligado, pois o provider detecta sua versão.
+Execute a aplicação:
 
-## Estado atual
+```bash
+ng serve
+```
 
-A solução enviada não continha entidades nem contexto e apontava para um contexto de aula inexistente. Os 11 models e o mapeamento foram recuperados/reconstituídos a partir da branch `TesteFrontend`, pasta `BackEnd-Residuos`, do repositório `ronaldosm276-oss/Projeto-Integra-SENAI`, com namespaces atualizados para `ResPro.Api`. Os nomes gerados pelo scaffold foram preservados para evitar incompatibilidades. Confira a correspondência com o esquema MySQL atual antes de criar controllers; não foram alteradas as regras de nulabilidade nem executadas migrações. Em particular, a versão recuperada ainda exige DataConclusao e IdEmpresa; qualquer mudança para nullable deve ser coordenada no banco, C# e front-end.
+Acesse: http://localhost:4200
 
-O exemplo WeatherForecast foi retirado. Não há dados fictícios. Controllers, DTOs e Services de negócio estão vazios de propósito: os endpoints, a autenticação real (incluindo autorização e proteção CSRF se forem usados cookies) e os contratos do Angular ainda precisam ser desenvolvidos. O Swagger vazio é esperado nesta etapa. As versões NuGet foram mantidas do projeto enviado e devem ser restauradas no Visual Studio.
+## Integração com o back-end
 
-## GitHub
+A comunicação entre o front-end e o back-end é realizada por meio de uma API REST.
 
-Este ZIP não inclui .git, .vs, bin, obj nem credenciais. Para integrar ao repositório existente, copie a pasta organizada para a branch de trabalho e mantenha a pasta .git original. Não apague o front-end.
+A URL base da API é centralizada no arquivo `src/environments/environment.ts`.
+
+O sistema foi preparado para trabalhar com dados reais provenientes do banco de dados, sem depender de dados fictícios ou armazenamento local no navegador.
+
+## Status do projeto
+
+Em desenvolvimento. Integração com a API e o banco de dados em andamento.
+
+---
+
+Projeto Integrador - SENAI | Programador Full Stack | 2026
