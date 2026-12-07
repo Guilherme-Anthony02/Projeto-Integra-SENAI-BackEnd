@@ -54,17 +54,29 @@ Responsabilidades adicionais — Guilherme
 Além do desenvolvimento do módulo D, Guilherme atua nas seguintes atividades:
 
 Modelagem e organização do banco de dados;
+
 Revisão de entidades, atributos e relacionamentos;
+
 Organização da arquitetura inicial do front-end e do back-end;
+
 Padronização e correção dos Models;
+
 Configuração do Entity Framework Core e do DbContext;
+
 Configuração da conexão com o MySQL;
+
 Configuração inicial da API, Swagger e CORS;
+
 Criação das constantes compartilhadas;
+
 Preparação dos scripts SQL e dos dados de teste;
+
 Organização dos repositórios e branches no GitHub;
+
 Integração dos módulos desenvolvidos pela equipe;
+
 Elaboração da documentação técnica e das instruções de desenvolvimento;
+
 Identificação e correção de inconsistências na estrutura compartilhada do sistema.
 
 ## Estrutura do back-end
