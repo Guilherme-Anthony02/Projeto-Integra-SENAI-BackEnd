@@ -54,7 +54,8 @@ public partial class ResiControlContext : DbContext
 
             entity.HasOne(d => d.Lote).WithMany(p => p.Anuncios)
                 .HasForeignKey(d => d.IdLote)
-            .OnDelete(DeleteBehavior.Cascade).HasConstraintName("anuncios_ibfk_1");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("anuncios_ibfk_1");
         });
 
         modelBuilder.Entity<Destinacao>(entity =>
@@ -164,7 +165,7 @@ public partial class ResiControlContext : DbContext
 
             entity.HasOne(d => d.Negociacao).WithMany(p => p.ItensNegociacao)
                 .HasForeignKey(d => d.IdNegociacao)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("itens_negociacao_ibfk_1");
         });
 
@@ -222,7 +223,7 @@ public partial class ResiControlContext : DbContext
 
             entity.HasOne(d => d.Negociacao).WithMany(p => p.Mensagens)
                 .HasForeignKey(d => d.IdNegociacao)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_mensagens_negociacoes1");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Mensagens)
