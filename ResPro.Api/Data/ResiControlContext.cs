@@ -3,20 +3,31 @@ using ResPro.Api.Models;
 
 namespace ResPro.Api.Data;
 
+// Configuração do mapeamento das entidades do banco de dados.
 public partial class ResiControlContext : DbContext
 {
     public ResiControlContext(DbContextOptions<ResiControlContext> options) : base(options) { }
 
     public virtual DbSet<Anuncio> Anuncios { get; set; }
-    public virtual DbSet<Destinaco> Destinacoes { get; set; }
+
+    public virtual DbSet<Destinacao> Destinacoes { get; set; }
+
     public virtual DbSet<Empresa> Empresas { get; set; }
-    public virtual DbSet<Imagen> Imagens { get; set; }
-    public virtual DbSet<ItensNegociacao> ItensNegociacaos { get; set; }
-    public virtual DbSet<LocaisArmazenamento> LocaisArmazenamentos { get; set; }
-    public virtual DbSet<LotesResiduo> LotesResiduos { get; set; }
-    public virtual DbSet<Mensagen> Mensagens { get; set; }
-    public virtual DbSet<Negociaco> Negociacoes { get; set; }
+
+    public virtual DbSet<ImagemAnuncio> ImagensAnuncios { get; set; }
+
+    public virtual DbSet<ItemNegociacao> ItensNegociacao { get; set; }
+
+    public virtual DbSet<LocalArmazenamento> LocaisArmazenamento { get; set; }
+
+    public virtual DbSet<LoteResiduo> LotesResiduos { get; set; }
+
+    public virtual DbSet<Mensagem> Mensagens { get; set; }
+
+    public virtual DbSet<Negociacao> Negociacoes { get; set; }
+
     public virtual DbSet<Residuo> Residuos { get; set; }
+
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -41,13 +52,13 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Status).HasDefaultValueSql("'ATIVO'").HasColumnType("enum('ATIVO','PAUSADO','ENCERRADO')").HasColumnName("status");
             entity.Property(e => e.Modalidade).HasColumnType("enum('VENDA','DOAÇÃO','TROCA')").HasColumnName("modalidade");
 
-            entity.HasOne(d => d.IdLoteNavigation).WithMany(p => p.Anuncios)
+            entity.HasOne(d => d.Lote).WithMany(p => p.Anuncios)
                 .HasForeignKey(d => d.IdLote)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("anuncios_ibfk_1");
         });
 
-        modelBuilder.Entity<Destinaco>(entity =>
+        modelBuilder.Entity<Destinacao>(entity =>
         {
             entity.HasKey(e => e.IdDestinacao).HasName("PRIMARY");
             entity.ToTable("destinacoes");
@@ -61,24 +72,24 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.TipoDestinacao).HasColumnType("enum('REUTILIZAÇÃO','RECICLAGEM','TRATAMENTO')").HasColumnName("tipo_destinacao");
             entity.Property(e => e.DataDestinacao).HasColumnType("datetime").HasColumnName("data_destinacao");
 
-            entity.HasOne(d => d.IdEmpresaDestinatariaNavigation).WithMany(p => p.DestinacoIdEmpresaDestinatariaNavigations)
+            entity.HasOne(d => d.EmpresaDestinataria).WithMany(p => p.DestinacoesRecebidas)
                 .HasForeignKey(d => d.IdEmpresaDestinataria)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_destinacoes_destinataria");
 
-            entity.HasOne(d => d.IdEmpresaRemetenteNavigation).WithMany(p => p.DestinacoIdEmpresaRemetenteNavigations)
+            entity.HasOne(d => d.EmpresaRemetente).WithMany(p => p.DestinacoesEnviadas)
                 .HasForeignKey(d => d.IdEmpresaRemetente)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_destinacoes_empresas1");
 
-            entity.HasMany(d => d.IdNegociacaos).WithMany(p => p.IdDestinacaos)
+            entity.HasMany(d => d.Negociacoes).WithMany(p => p.Destinacoes)
                 .UsingEntity<Dictionary<string, object>>(
-                    "DestinacoesNegociaco",
-                    r => r.HasOne<Negociaco>().WithMany()
+                    "DestinacoesNegociacoes",
+                    r => r.HasOne<Negociacao>().WithMany()
                         .HasForeignKey("IdNegociacao")
                         .OnDelete(DeleteBehavior.ClientSetNull)
                         .HasConstraintName("fk_destinacoes_has_negociacoes_negociacoes1"),
-                    l => l.HasOne<Destinaco>().WithMany()
+                    l => l.HasOne<Destinacao>().WithMany()
                         .HasForeignKey("IdDestinacao")
                         .OnDelete(DeleteBehavior.ClientSetNull)
                         .HasConstraintName("fk_destinacoes_has_negociacoes_destinacoes1"),
@@ -117,34 +128,24 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
         });
 
-        modelBuilder.Entity<Imagen>(entity =>
+        modelBuilder.Entity<ImagemAnuncio>(entity =>
         {
             entity.HasKey(e => e.IdImagem).HasName("PRIMARY");
-            entity.ToTable("imagens");
+            entity.ToTable("imagens_anuncios");
 
-            entity.HasIndex(e => e.IdLote, "idx_imagens_lote");
-            entity.HasIndex(e => e.IdResiduo, "idx_imagens_residuo");
+            entity.HasIndex(e => e.IdAnuncio);
 
             entity.Property(e => e.IdImagem).HasColumnName("id_imagem");
-            entity.Property(e => e.IdResiduo).HasColumnName("id_residuo");
-            entity.Property(e => e.IdLote).HasColumnName("id_lote");
-            entity.Property(e => e.CaminhoRelativo).HasMaxLength(500).HasColumnName("caminho_relativo");
-            entity.Property(e => e.NomeOriginal).HasMaxLength(255).HasColumnName("nome_original");
-            entity.Property(e => e.TipoConteudo).HasMaxLength(100).HasColumnName("tipo_conteudo");
-            entity.Property(e => e.TamanhoBytes).HasColumnName("tamanho_bytes");
-            entity.Property(e => e.Ordem).HasColumnName("ordem");
-            entity.Property(e => e.DataUpload).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_upload");
+            entity.Property(e => e.IdAnuncio).HasColumnName("id_anuncio");
+            entity.Property(e => e.UrlImagem).HasMaxLength(500).HasColumnName("url_imagem");
+            entity.Property(e => e.OrdemImagem).HasColumnName("ordem_imagem");
 
-            entity.HasOne(d => d.IdLoteNavigation).WithMany(p => p.Imagens)
-                .HasForeignKey(d => d.IdLote)
-                .HasConstraintName("fk_imagens_lotes");
-
-            entity.HasOne(d => d.IdResiduoNavigation).WithMany(p => p.Imagens)
-                .HasForeignKey(d => d.IdResiduo)
-                .HasConstraintName("fk_imagens_residuos");
+            entity.HasOne(d => d.Anuncio).WithMany(p => p.Imagens)
+                .HasForeignKey(d => d.IdAnuncio)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<ItensNegociacao>(entity =>
+        modelBuilder.Entity<ItemNegociacao>(entity =>
         {
             entity.HasKey(e => e.IdItem).HasName("PRIMARY");
             entity.ToTable("itens_negociacao");
@@ -157,18 +158,18 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.IdLote).HasColumnName("id_lote");
             entity.Property(e => e.Quantidade).HasPrecision(10, 2).HasColumnName("quantidade");
 
-            entity.HasOne(d => d.IdLoteNavigation).WithMany(p => p.ItensNegociacaos)
+            entity.HasOne(d => d.Lote).WithMany(p => p.ItensNegociacao)
                 .HasForeignKey(d => d.IdLote)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("itens_negociacao_ibfk_2");
 
-            entity.HasOne(d => d.IdNegociacaoNavigation).WithMany(p => p.ItensNegociacaos)
+            entity.HasOne(d => d.Negociacao).WithMany(p => p.ItensNegociacao)
                 .HasForeignKey(d => d.IdNegociacao)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("itens_negociacao_ibfk_1");
         });
 
-        modelBuilder.Entity<LocaisArmazenamento>(entity =>
+        modelBuilder.Entity<LocalArmazenamento>(entity =>
         {
             entity.HasKey(e => e.IdLocal).HasName("PRIMARY");
             entity.ToTable("locais_armazenamento");
@@ -181,13 +182,13 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Descricao).HasMaxLength(255).HasColumnName("descricao");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
 
-            entity.HasOne(d => d.IdEmpresaNavigation).WithMany(p => p.LocaisArmazenamentos)
+            entity.HasOne(d => d.Empresa).WithMany(p => p.LocaisArmazenamento)
                 .HasForeignKey(d => d.IdEmpresa)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("locais_armazenamento_ibfk_1");
         });
 
-        modelBuilder.Entity<LotesResiduo>(entity =>
+        modelBuilder.Entity<LoteResiduo>(entity =>
         {
             entity.HasKey(e => e.IdLote).HasName("PRIMARY");
             entity.ToTable("lotes_residuos");
@@ -200,13 +201,13 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.DataGeracao).HasColumnName("data_geracao");
             entity.Property(e => e.StatusReaproveitamento).HasColumnType("enum('PENDENTE','ELEGIVEL','NAO_ELEGIVEL')").HasColumnName("status_reaproveitamento");
 
-            entity.HasOne(d => d.IdResiduoNavigation).WithMany(p => p.LotesResiduos)
+            entity.HasOne(d => d.Residuo).WithMany(p => p.LotesResiduos)
                 .HasForeignKey(d => d.IdResiduo)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_lotes_residuos_residuos1");
         });
 
-        modelBuilder.Entity<Mensagen>(entity =>
+        modelBuilder.Entity<Mensagem>(entity =>
         {
             entity.HasKey(e => e.IdMensagem).HasName("PRIMARY");
             entity.ToTable("mensagens");
@@ -217,21 +218,21 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.IdMensagem).HasColumnName("id_mensagem");
             entity.Property(e => e.IdNegociacao).HasColumnName("id_negociacao");
             entity.Property(e => e.IdUsuario).HasColumnName("id_usuario");
-            entity.Property(e => e.Mensagem).HasColumnType("text").HasColumnName("mensagem");
+            entity.Property(e => e.Conteudo).HasColumnType("text").HasColumnName("mensagem");
             entity.Property(e => e.DataEnvio).HasColumnType("datetime").HasColumnName("data_envio");
 
-            entity.HasOne(d => d.IdNegociacaoNavigation).WithMany(p => p.Mensagens)
+            entity.HasOne(d => d.Negociacao).WithMany(p => p.Mensagens)
                 .HasForeignKey(d => d.IdNegociacao)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_mensagens_negociacoes1");
 
-            entity.HasOne(d => d.IdUsuarioNavigation).WithMany(p => p.Mensagens)
+            entity.HasOne(d => d.Usuario).WithMany(p => p.Mensagens)
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_mensagens_usuarios1");
         });
 
-        modelBuilder.Entity<Negociaco>(entity =>
+        modelBuilder.Entity<Negociacao>(entity =>
         {
             entity.HasKey(e => e.IdNegociacao).HasName("PRIMARY");
             entity.ToTable("negociacoes");
@@ -245,16 +246,16 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.QuantidadeSolicitada).HasPrecision(12, 3).HasColumnName("quantidade_solicitada");
             entity.Property(e => e.ValorNegociado).HasPrecision(10, 2).HasColumnName("valor_negociado");
             entity.Property(e => e.DataSolicitacao).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_solicitacao");
-            entity.Property(e => e.DataConclusao).HasColumnType("datetime").HasColumnName("data_conclusao");
+            entity.Property(e => e.DataConclusao).IsRequired(false).HasColumnType("datetime").HasColumnName("data_conclusao");
             entity.Property(e => e.FormaPagamento).HasColumnType("enum('PIX','BOLETO','CRÉDITO','DÉBITO')").HasColumnName("forma_pagamento");
             entity.Property(e => e.Status).HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','ACEITA','RECUSADA','CONCLUIDA','CANCELADA')").HasColumnName("status");
 
-            entity.HasOne(d => d.IdAnuncioNavigation).WithMany(p => p.Negociacos)
+            entity.HasOne(d => d.Anuncio).WithMany(p => p.Negociacoes)
                 .HasForeignKey(d => d.IdAnuncio)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("negociacoes_ibfk_1");
 
-            entity.HasOne(d => d.IdEmpresaSolicitanteNavigation).WithMany(p => p.Negociacos)
+            entity.HasOne(d => d.EmpresaSolicitante).WithMany(p => p.Negociacoes)
                 .HasForeignKey(d => d.IdEmpresaSolicitante)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("negociacoes_ibfk_2");
@@ -278,12 +279,12 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.DataCadastro).HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
 
-            entity.HasOne(d => d.IdLocalArmazenamentoNavigation).WithMany(p => p.Residuos)
+            entity.HasOne(d => d.LocalArmazenamento).WithMany(p => p.Residuos)
                 .HasForeignKey(d => d.IdLocalArmazenamento)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_residuos_locais_armazenamento1");
 
-            entity.HasOne(d => d.IdUsuarioNavigation).WithMany(p => p.Residuos)
+            entity.HasOne(d => d.Usuario).WithMany(p => p.Residuos)
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_residuos_usuarios1");
@@ -309,7 +310,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
 
-            entity.HasOne(d => d.IdEmpresaNavigation).WithMany(p => p.Usuarios)
+            entity.HasOne(d => d.Empresa).WithMany(p => p.Usuarios)
                 .HasForeignKey(d => d.IdEmpresa)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("usuarios_ibfk_1");
