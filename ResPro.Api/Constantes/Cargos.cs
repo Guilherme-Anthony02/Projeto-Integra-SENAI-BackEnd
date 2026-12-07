@@ -1,6 +1,8 @@
-﻿namespace ResPro.Api.Constantes
+﻿namespace ResPro.Api.Constantes;
+
+public static class Cargos
 {
-    public class Cargos
-    {
-    }
+    public const string Administrador = "ADMINISTRADOR";
+    public const string Gestor = "GESTOR";
+    public const string Operador = "OPERADOR";
 }

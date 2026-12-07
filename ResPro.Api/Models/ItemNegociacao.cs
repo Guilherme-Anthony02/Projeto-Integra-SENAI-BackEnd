@@ -1,12 +1,12 @@
 namespace ResPro.Api.Models;
 
-public partial class ItensNegociacao
+public partial class ItemNegociacao
 {
     public int IdItem { get; set; }
     public int IdNegociacao { get; set; }
     public int IdLote { get; set; }
     public decimal Quantidade { get; set; }
 
-    public virtual LotesResiduo IdLoteNavigation { get; set; } = null!;
-    public virtual Negociaco IdNegociacaoNavigation { get; set; } = null!;
+    public virtual Negociacao Negociacao { get; set; } = null!;
+    public virtual LoteResiduo Lote { get; set; } = null!;
 }
