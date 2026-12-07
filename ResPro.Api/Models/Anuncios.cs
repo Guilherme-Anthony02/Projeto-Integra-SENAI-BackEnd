@@ -13,7 +13,8 @@ public partial class Anuncio
     public string Status { get; set; } = null!;
     public string Modalidade { get; set; } = null!;
 
-    public virtual LotesResiduo IdLoteNavigation { get; set; } = null!;
+    public virtual LoteResiduo Lote { get; set; } = null!;
 
-    public virtual ICollection<Negociaco> Negociacos { get; set; } = new List<Negociaco>();
+    public virtual ICollection<Negociacao> Negociacoes { get; set; } = new List<Negociacao>();
+    public virtual ICollection<ImagemAnuncio> Imagens { get; set; } = new List<ImagemAnuncio>();
 }
