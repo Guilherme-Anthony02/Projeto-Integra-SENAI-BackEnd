@@ -1,6 +1,7 @@
 namespace ResPro.Api.Models;
 
-public partial class Negociaco
+// Entidade responsável pelas negociações entre empresas.
+public partial class Negociacao
 {
     public int IdNegociacao { get; set; }
     public int IdAnuncio { get; set; }
@@ -8,14 +9,14 @@ public partial class Negociaco
     public decimal QuantidadeSolicitada { get; set; }
     public decimal? ValorNegociado { get; set; }
     public DateTime DataSolicitacao { get; set; }
-    public DateTime DataConclusao { get; set; }
+    public DateTime? DataConclusao { get; set; }
     public string? FormaPagamento { get; set; }
     public string Status { get; set; } = null!;
 
-    public virtual Anuncio IdAnuncioNavigation { get; set; } = null!;
-    public virtual Empresa IdEmpresaSolicitanteNavigation { get; set; } = null!;
+    public virtual Anuncio Anuncio { get; set; } = null!;
+    public virtual Empresa EmpresaSolicitante { get; set; } = null!;
 
-    public virtual ICollection<ItensNegociacao> ItensNegociacaos { get; set; } = new List<ItensNegociacao>();
-    public virtual ICollection<Mensagen> Mensagens { get; set; } = new List<Mensagen>();
-    public virtual ICollection<Destinaco> IdDestinacaos { get; set; } = new List<Destinaco>();
+    public virtual ICollection<ItemNegociacao> ItensNegociacao { get; set; } = new List<ItemNegociacao>();
+    public virtual ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();
+    public virtual ICollection<Destinacao> Destinacoes { get; set; } = new List<Destinacao>();
 }
