@@ -54,8 +54,7 @@ public partial class ResiControlContext : DbContext
 
             entity.HasOne(d => d.Lote).WithMany(p => p.Anuncios)
                 .HasForeignKey(d => d.IdLote)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("anuncios_ibfk_1");
+            .OnDelete(DeleteBehavior.Cascade).HasConstraintName("anuncios_ibfk_1");
         });
 
         modelBuilder.Entity<Destinacao>(entity =>
