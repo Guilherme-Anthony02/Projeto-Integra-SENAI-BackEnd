@@ -4,42 +4,46 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registra os controllers e evita ciclos ao serializar relacionamentos.
+// Registra os controllers e evita ciclos nos relacionamentos.
 builder.Services.AddControllers().AddJsonOptions(options =>
-    options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
+    options.JsonSerializerOptions.ReferenceHandler =
+        ReferenceHandler.IgnoreCycles);
 
-// Swagger: documentação e teste das rotas da API.
+// Configuração do Swagger.
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Conexão com o MySQL. Configure a senha nos segredos do usuário.
-var connectionString = builder.Configuration.GetConnectionString("ResiControl");
-if (!string.IsNullOrWhiteSpace(connectionString))
-{
-    builder.Services.AddDbContext<ResiControlContext>(options =>
-        options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
-}
+// Conexão com o banco de dados MySQL.
+var connectionString = builder.Configuration
+    .GetConnectionString("ResiControl")
+    ?? throw new InvalidOperationException("Conexão MySQL não configurada.");
 
-// Permite que o Angular local envie requisições à API durante o desenvolvimento.
-builder.Services.AddCors(options => options.AddPolicy("Angular", policy =>
-    policy.WithOrigins("http://localhost:4200")
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials()));
+builder.Services.AddDbContext<ResiControlContext>(options =>
+    options.UseMySql(
+        connectionString,
+        ServerVersion.AutoDetect(connectionString)
+    ));
+
+// Permite a comunicação entre o Angular e a API.
+builder.Services.AddCors(options =>
+    options.AddPolicy("Angular", policy =>
+        policy.WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()));
 
 var app = builder.Build();
 
+// Configuração do ambiente de desenvolvimento.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.UseCors("Angular");
 }
 
-if (string.IsNullOrWhiteSpace(connectionString))
-    app.Logger.LogWarning("Conexão MySQL não configurada. Configure ConnectionStrings:ResiControl antes de implementar/testar os controllers.");
-
 app.UseHttpsRedirection();
+app.UseCors("Angular");
 app.UseAuthorization();
 app.MapControllers();
+
 app.Run();
