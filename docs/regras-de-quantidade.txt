@@ -1,0 +1,16 @@
+REGRA DE QUANTIDADE — MARKETPLACE C E NEGOCIAÇÕES D
+
+REGRA COMBINADA
+- PENDENTE e ACEITA reservam a quantidade.
+- CONCLUIDA continua descontada: o material foi consumido.
+- RECUSADA e CANCELADA liberam a reserva.
+- Cancelamento depois de CONCLUIDA não devolve saldo automaticamente. Reembolso e devolução ficam fora do MVP.
+
+EXEMPLO
+O lote tem 100 kg. Um pedido PENDENTE de 60 kg deixa 40 kg disponíveis. Se esse pedido for recusado ou cancelado, os 60 kg voltam. Se for aceito ou concluído, continuam indisponíveis.
+
+RESPONSABILIDADE DO BACKEND D
+Ao criar negociação, validar o saldo atual e gravar a reserva de forma atômica. Uma checagem feita apenas no front ou antes da gravação não evita dois pedidos simultâneos acima do saldo. Ao aceitar, recusar, cancelar ou concluir, atualizar o estado sem divergir desta regra.
+
+ESTADO DO C
+AnuncioService calcula quantidadeDisponivel descontando PENDENTE, ACEITA e CONCLUIDA. A criação/alteração de negociações não existe neste backend no momento; a validação concorrente precisa ser concluída junto com o módulo D.
