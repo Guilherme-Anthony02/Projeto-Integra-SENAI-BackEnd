@@ -12,9 +12,8 @@ public partial class Residuo
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 
-    public virtual LocaisArmazenamento IdLocalArmazenamentoNavigation { get; set; } = null!;
-    public virtual Usuario IdUsuarioNavigation { get; set; } = null!;
+    public virtual Usuario Usuario { get; set; } = null!;
+    public virtual LocalArmazenamento LocalArmazenamento { get; set; } = null!;
 
-    public virtual ICollection<Imagen> Imagens { get; set; } = new List<Imagen>();
-    public virtual ICollection<LotesResiduo> LotesResiduos { get; set; } = new List<LotesResiduo>();
+    public virtual ICollection<LoteResiduo> LotesResiduos { get; set; } = new List<LoteResiduo>();
 }

@@ -1,6 +1,6 @@
 namespace ResPro.Api.Models;
 
-public partial class LotesResiduo
+public partial class LoteResiduo
 {
     public int IdLote { get; set; }
     public int IdResiduo { get; set; }
@@ -8,9 +8,8 @@ public partial class LotesResiduo
     public DateOnly DataGeracao { get; set; }
     public string StatusReaproveitamento { get; set; } = null!;
 
-    public virtual Residuo IdResiduoNavigation { get; set; } = null!;
+    public virtual Residuo Residuo { get; set; } = null!;
 
     public virtual ICollection<Anuncio> Anuncios { get; set; } = new List<Anuncio>();
-    public virtual ICollection<Imagen> Imagens { get; set; } = new List<Imagen>();
-    public virtual ICollection<ItensNegociacao> ItensNegociacaos { get; set; } = new List<ItensNegociacao>();
+    public virtual ICollection<ItemNegociacao> ItensNegociacao { get; set; } = new List<ItemNegociacao>();
 }
