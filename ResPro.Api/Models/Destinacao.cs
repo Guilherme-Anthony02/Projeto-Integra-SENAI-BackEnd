@@ -1,6 +1,6 @@
 namespace ResPro.Api.Models;
 
-public partial class Destinaco
+public partial class Destinacao
 {
     public int IdDestinacao { get; set; }
     public int IdEmpresaRemetente { get; set; }
@@ -8,8 +8,8 @@ public partial class Destinaco
     public string TipoDestinacao { get; set; } = null!;
     public DateTime DataDestinacao { get; set; }
 
-    public virtual Empresa IdEmpresaDestinatariaNavigation { get; set; } = null!;
-    public virtual Empresa IdEmpresaRemetenteNavigation { get; set; } = null!;
+    public virtual Empresa EmpresaRemetente { get; set; } = null!;
+    public virtual Empresa EmpresaDestinataria { get; set; } = null!;
 
-    public virtual ICollection<Negociaco> IdNegociacaos { get; set; } = new List<Negociaco>();
+    public virtual ICollection<Negociacao> Negociacoes { get; set; } = new List<Negociacao>();
 }
