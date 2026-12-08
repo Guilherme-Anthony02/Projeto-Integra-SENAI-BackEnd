@@ -1,0 +1,71 @@
+// ==============> COMENTÁRIO DE GUILHERME <============== //
+// ==============> COMENTÁRIO DE GUILHERME <============== //
+// ==============> COMENTÁRIO DE GUILHERME <============== //
+// ==============> COMENTÁRIO DE GUILHERME <============== //
+
+
+<<<<<<<<<<<<<<<<<<<<<<< LEIA TUDO: >>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+**** Esta pasta centraliza os valores fixos e as rotas da API, evitando erros de digitação e garantindo a padronização entre os módulos. ****
+
+**1. COMO UTILIZAR AS CONSTANTES**
+
+Adicione o import no Controller ou Service:
+
+using ResPro.Api.Constantes;
+
+Em vez de escrever:
+
+negociacao.Status = "PENDENTE";
+
+Utilize:
+
+negociacao.Status = StatusNegociacao.Pendente;
+
+**2. CONSTANTES POR MÓDULO**
+
+A — Sistema e Usuários
+- Cargos.cs
+
+B — Gestão de Resíduos
+- ClassificacoesResiduo.cs
+- UnidadesMedida.cs
+- StatusReaproveitamento.cs
+
+C — Marketplace
+- StatusAnuncio.cs
+- ModalidadesAnuncio.cs
+
+D — Negociações
+- StatusNegociacao.cs
+- TiposDestinacao.cs
+- FormasPagamento.cs
+
+Todos podem utilizar qualquer uma das constantes.
+
+**3. PADRONIZAÇÃO DAS ROTAS DA API**
+
+O arquivo RotasApi.cs centraliza as rotas principais dos Controllers.
+
+Exemplo de utilização:
+
+[Route(RotasApi.Negociacoes)]
+
+Isso corresponde à rota: /api/negociacoes
+
+Utilizem os métodos HTTP conforme sua finalidade:
+
+- GET: consultar.
+- POST: cadastrar.
+- PUT: atualizar.
+- PATCH: atualizar parcialmente.
+- DELETE: excluir.
+
+
+*************************> 4. REGRAS GERAIS <*************************
+
+- Utilizem as constantes em vez de escrever valores fixos manualmente.
+- Os valores devem corresponder aos definidos no banco de dados.
+- Utilizem RotasApi.cs para definir as rotas principais dos Controllers.
+- Comuniquem aos demais integrantes qualquer alteração nas constantes ou rotas.
+- Não é necessário configurar o Program.cs para utilizar esses arquivos.

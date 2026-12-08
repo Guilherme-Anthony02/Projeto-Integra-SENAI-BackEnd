@@ -17,9 +17,9 @@ public partial class Empresa
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 
-    public virtual ICollection<Destinaco> DestinacoIdEmpresaDestinatariaNavigations { get; set; } = new List<Destinaco>();
-    public virtual ICollection<Destinaco> DestinacoIdEmpresaRemetenteNavigations { get; set; } = new List<Destinaco>();
-    public virtual ICollection<LocaisArmazenamento> LocaisArmazenamentos { get; set; } = new List<LocaisArmazenamento>();
-    public virtual ICollection<Negociaco> Negociacos { get; set; } = new List<Negociaco>();
+    public virtual ICollection<Destinacao> DestinacoesRecebidas { get; set; } = new List<Destinacao>();
+    public virtual ICollection<Destinacao> DestinacoesEnviadas { get; set; } = new List<Destinacao>();
+    public virtual ICollection<LocalArmazenamento> LocaisArmazenamento { get; set; } = new List<LocalArmazenamento>();
+    public virtual ICollection<Negociacao> Negociacoes { get; set; } = new List<Negociacao>();
     public virtual ICollection<Usuario> Usuarios { get; set; } = new List<Usuario>();
 }

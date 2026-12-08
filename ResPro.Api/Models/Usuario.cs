@@ -13,8 +13,8 @@ public partial class Usuario
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 
-    public virtual Empresa IdEmpresaNavigation { get; set; } = null!;
+    public virtual Empresa Empresa { get; set; } = null!;
 
-    public virtual ICollection<Mensagen> Mensagens { get; set; } = new List<Mensagen>();
+    public virtual ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();
     public virtual ICollection<Residuo> Residuos { get; set; } = new List<Residuo>();
 }
