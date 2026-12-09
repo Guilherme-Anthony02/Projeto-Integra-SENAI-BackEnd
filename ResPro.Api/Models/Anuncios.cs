@@ -16,5 +16,4 @@ public partial class Anuncio
     public virtual LoteResiduo Lote { get; set; } = null!;
 
     public virtual ICollection<Negociacao> Negociacoes { get; set; } = new List<Negociacao>();
-    public virtual ICollection<ImagemAnuncio> Imagens { get; set; } = new List<ImagemAnuncio>();
 }

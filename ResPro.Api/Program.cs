@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using ResPro.Api.Data;
+using ResPro.Api.Services.C_Marketplace;
+using ResPro.Api.Services.Imagens;
+using Microsoft.Extensions.FileProviders;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +11,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler =
         ReferenceHandler.IgnoreCycles);
+
+// C_Marketplace
+builder.Services.AddScoped<IAnuncioService, AnuncioService>();
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceProvisorio>();
+else
+    builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceNaoConfigurado>();
+
+// Imagens
+builder.Services.Configure<ImagensOptions>(builder.Configuration.GetSection("Imagens"));
+builder.Services.AddSingleton<IImagemService, ImagemService>();
 
 // Configuração do Swagger.
 builder.Services.AddEndpointsApiExplorer();
@@ -40,6 +54,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+var imagemService = app.Services.GetRequiredService<IImagemService>();
+Directory.CreateDirectory(imagemService.PastaRaiz);
+app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(imagemService.PastaRaiz), RequestPath = "/api/imagens" });
 
 app.UseHttpsRedirection();
 app.UseCors("Angular");

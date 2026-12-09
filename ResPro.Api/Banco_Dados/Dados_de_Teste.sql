@@ -1,3 +1,4 @@
+-- Execute uma vez, depois de CriarBanco_Atualizado.sql, apenas em desenvolvimento/teste.
 SET NAMES utf8mb4;
 USE gestao_residuos_modelo;
 START TRANSACTION;
@@ -35,39 +36,39 @@ INSERT INTO locais_armazenamento (id_local, id_empresa, nome, descricao, ativo) 
     (7, 4, 'Galpão principal', 'Local fictício da empresa 4', 1),
     (8, 4, 'Área de triagem', 'Local fictício da empresa 4', 1);
 
--- 4. Resíduos; perigosos e não classificados não são ofertados
-INSERT INTO residuos (id_residuo, id_usuario, id_local_armazenamento, nome, descricao, classificacao, unidade_medida, data_cadastro, ativo) VALUES
-    (1, 2, 1, 'Sucata de aço', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (2, 2, 1, 'Retalhos de alumínio', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (3, 2, 2, 'Óleo lubrificante usado', 'Amostra fictícia para testes', 'PERIGOSO', 'L', '2026-01-05 08:00:00', 1),
-    (4, 5, 3, 'Plástico PET', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (5, 5, 3, 'Plástico PEAD', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (6, 5, 4, 'Embalagens mistas', 'Amostra fictícia para testes', 'NAO_CLASSIFICADO', 'kg', '2026-01-05 08:00:00', 1),
-    (7, 8, 5, 'Papelão', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (8, 8, 5, 'Papel branco', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (9, 8, 6, 'Paletes de madeira', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'unidade', '2026-01-05 08:00:00', 1),
-    (10, 11, 7, 'Cacos de vidro', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (11, 11, 7, 'Vidro plano', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
-    (12, 11, 8, 'Lodo de processo', 'Amostra fictícia para testes', 'NAO_CLASSIFICADO', 'kg', '2026-01-05 08:00:00', 1);
+-- 4. Resíduos são categorias; local e quantidade pertencem ao lote
+INSERT INTO residuos (id_residuo, id_usuario, nome, descricao, classificacao, unidade_medida, data_cadastro, ativo) VALUES
+    (1, 2, 'Sucata de aço', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (2, 2, 'Retalhos de alumínio', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (3, 2, 'Óleo lubrificante usado', 'Amostra fictícia para testes', 'PERIGOSO', 'L', '2026-01-05 08:00:00', 1),
+    (4, 5, 'Plástico PET', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (5, 5, 'Plástico PEAD', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (6, 5, 'Embalagens mistas', 'Amostra fictícia para testes', 'NAO_CLASSIFICADO', 'kg', '2026-01-05 08:00:00', 1),
+    (7, 8, 'Papelão', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (8, 8, 'Papel branco', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (9, 8, 'Paletes de madeira', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'unidade', '2026-01-05 08:00:00', 1),
+    (10, 11, 'Cacos de vidro', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (11, 11, 'Vidro plano', 'Amostra fictícia para testes', 'NAO_PERIGOSO', 'kg', '2026-01-05 08:00:00', 1),
+    (12, 11, 'Lodo de processo', 'Amostra fictícia para testes', 'NAO_CLASSIFICADO', 'kg', '2026-01-05 08:00:00', 1);
 
 -- 5. Lotes com diferentes estados de reaproveitamento
-INSERT INTO lotes_residuos (id_lote, id_residuo, quantidade_inicial, data_geracao, status_reaproveitamento) VALUES
-    (1, 1, 1000, '2026-01-10', 'ELEGIVEL'),
-    (2, 2, 400, '2026-01-10', 'ELEGIVEL'),
-    (3, 3, 80, '2026-01-10', 'NAO_ELEGIVEL'),
-    (4, 4, 600, '2026-01-10', 'ELEGIVEL'),
-    (5, 5, 300, '2026-01-10', 'ELEGIVEL'),
-    (6, 6, 120, '2026-01-10', 'PENDENTE'),
-    (7, 7, 900, '2026-01-10', 'ELEGIVEL'),
-    (8, 8, 200, '2026-01-10', 'ELEGIVEL'),
-    (9, 9, 50, '2026-01-10', 'ELEGIVEL'),
-    (10, 10, 800, '2026-01-10', 'ELEGIVEL'),
-    (11, 11, 350, '2026-01-10', 'ELEGIVEL'),
-    (12, 12, 100, '2026-01-10', 'PENDENTE'),
-    (13, 1, 500, '2026-01-10', 'ELEGIVEL'),
-    (14, 4, 450, '2026-01-10', 'ELEGIVEL'),
-    (15, 7, 400, '2026-01-10', 'ELEGIVEL'),
-    (16, 10, 300, '2026-01-10', 'ELEGIVEL');
+INSERT INTO lotes_residuos (id_lote, id_residuo, id_local_armazenamento, quantidade_inicial, data_geracao, status_reaproveitamento) VALUES
+    (1, 1, 1, 1000, '2026-01-10', 'ELEGIVEL'),
+    (2, 2, 1, 400, '2026-01-10', 'ELEGIVEL'),
+    (3, 3, 2, 80, '2026-01-10', 'NAO_ELEGIVEL'),
+    (4, 4, 3, 600, '2026-01-10', 'ELEGIVEL'),
+    (5, 5, 3, 300, '2026-01-10', 'ELEGIVEL'),
+    (6, 6, 4, 120, '2026-01-10', 'PENDENTE'),
+    (7, 7, 5, 900, '2026-01-10', 'ELEGIVEL'),
+    (8, 8, 5, 200, '2026-01-10', 'ELEGIVEL'),
+    (9, 9, 6, 50, '2026-01-10', 'ELEGIVEL'),
+    (10, 10, 7, 800, '2026-01-10', 'ELEGIVEL'),
+    (11, 11, 7, 350, '2026-01-10', 'ELEGIVEL'),
+    (12, 12, 8, 100, '2026-01-10', 'PENDENTE'),
+    (13, 1, 1, 500, '2026-01-10', 'ELEGIVEL'),
+    (14, 4, 3, 450, '2026-01-10', 'ELEGIVEL'),
+    (15, 7, 5, 400, '2026-01-10', 'ELEGIVEL'),
+    (16, 10, 7, 300, '2026-01-10', 'ELEGIVEL');
 
 -- 6. Anúncios de venda, troca e doação
 INSERT INTO anuncios (id_anuncio, id_lote, titulo, descricao, quantidade_ofertada, preco, data_publicacao, data_expiracao, status, modalidade) VALUES
@@ -82,18 +83,18 @@ INSERT INTO anuncios (id_anuncio, id_lote, titulo, descricao, quantidade_ofertad
     (9, 11, 'Vidro plano - lote 11', 'Oferta fictícia de material industrial', 100, 0, '2026-01-12 09:00:00', NULL, 'ATIVO', 'DOAÇÃO'),
     (10, 14, 'Plástico PET - lote 14', 'Oferta fictícia de material industrial', 200, 400, '2026-01-12 09:00:00', NULL, 'ATIVO', 'VENDA');
 
--- 7. Referências de imagens fictícias (não carregam imagens reais)
-INSERT INTO imagens_anuncios (id_imagem, id_anuncio, url_imagem, ordem_imagem) VALUES
-    (1, 1, 'https://example.test/imagens/anuncio-1.jpg', 1),
-    (2, 2, 'https://example.test/imagens/anuncio-2.jpg', 1),
-    (3, 3, 'https://example.test/imagens/anuncio-3.jpg', 1),
-    (4, 4, 'https://example.test/imagens/anuncio-4.jpg', 1),
-    (5, 5, 'https://example.test/imagens/anuncio-5.jpg', 1),
-    (6, 6, 'https://example.test/imagens/anuncio-6.jpg', 1),
-    (7, 7, 'https://example.test/imagens/anuncio-7.jpg', 1),
-    (8, 8, 'https://example.test/imagens/anuncio-8.jpg', 1),
-    (9, 9, 'https://example.test/imagens/anuncio-9.jpg', 1),
-    (10, 10, 'https://example.test/imagens/anuncio-10.jpg', 1);
+-- 7. Referências de imagem fictícias associadas aos lotes anunciados
+INSERT INTO imagens_lotes (id_imagem, id_lote, caminho_imagem, ordem_imagem) VALUES
+    (1, 1, 'https://example.test/imagens/lote-1.jpg', 1),
+    (2, 2, 'https://example.test/imagens/lote-2.jpg', 1),
+    (3, 4, 'https://example.test/imagens/lote-4.jpg', 1),
+    (4, 5, 'https://example.test/imagens/lote-5.jpg', 1),
+    (5, 7, 'https://example.test/imagens/lote-7.jpg', 1),
+    (6, 8, 'https://example.test/imagens/lote-8.jpg', 1),
+    (7, 9, 'https://example.test/imagens/lote-9.jpg', 1),
+    (8, 10, 'https://example.test/imagens/lote-10.jpg', 1),
+    (9, 11, 'https://example.test/imagens/lote-11.jpg', 1),
+    (10, 14, 'https://example.test/imagens/lote-14.jpg', 1);
 
 -- 8. Negociações em todos os status
 INSERT INTO negociacoes (id_negociacao, id_anuncio, id_empresa_solicitante, quantidade_solicitada, valor_negociado, data_solicitacao, data_conclusao, forma_pagamento, status) VALUES
@@ -163,7 +164,7 @@ SELECT 'lotes_residuos' AS tabela, COUNT(*) AS total FROM lotes_residuos
 UNION ALL
 SELECT 'anuncios' AS tabela, COUNT(*) AS total FROM anuncios
 UNION ALL
-SELECT 'imagens_anuncios' AS tabela, COUNT(*) AS total FROM imagens_anuncios
+SELECT 'imagens_lotes' AS tabela, COUNT(*) AS total FROM imagens_lotes
 UNION ALL
 SELECT 'negociacoes' AS tabela, COUNT(*) AS total FROM negociacoes
 UNION ALL

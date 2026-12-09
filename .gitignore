@@ -3,3 +3,6 @@
 **/obj/
 *.user
 *.suo
+
+imagens/uploads/*
+!imagens/uploads/.gitkeep

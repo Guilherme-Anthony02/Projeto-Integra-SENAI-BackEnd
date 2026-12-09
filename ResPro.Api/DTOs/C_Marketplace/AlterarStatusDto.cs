@@ -1,5 +1,8 @@
-// Corpo de PATCH /api/anuncios/{id}/status.
+using System.ComponentModel.DataAnnotations;
 
 namespace ResPro.Api.DTOs.C_Marketplace;
 
-public class AlterarStatusDto { }
+public sealed class AlterarStatusDto
+{
+    [Required] public string Status { get; init; } = "";
+}
