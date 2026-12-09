@@ -1,8 +1,0 @@
-CRIAR O BANCO DE TESTE
-
-Para criar um banco novo, no MySQL Workbench conecte ao MySQL e execute:
-
-1. CriarBanco_Atualizado.sql — cria o schema gestao_residuos_modelo já com local e imagens no lote.
-2. Dados_de_Teste.sql — opcional; insere dados fictícios para desenvolvimento.
-
-Use em banco novo/vazio; o script não atualiza um banco existente. Configure a conexão MySQL da API em appsettings.Development.json.
