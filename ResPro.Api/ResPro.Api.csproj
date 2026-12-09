@@ -26,11 +26,9 @@
     <Folder Include="Controllers\C_Marketplace\" />
     <Folder Include="Controllers\D_Negociacoes\" />
     <Folder Include="DTOs\A_SistemaUsuarios\" />
-    <Folder Include="DTOs\B_GestaoResiduos\" />
     <Folder Include="DTOs\C_Marketplace\" />
     <Folder Include="DTOs\D_Negociacoes\" />
     <Folder Include="Services\A_SistemaUsuarios\" />
-    <Folder Include="Services\B_GestaoResiduos\" />
     <Folder Include="Services\C_Marketplace\" />
     <Folder Include="Services\D_Negociacoes\" />
   </ItemGroup>
