@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ResPro.Api.Constantes;
 using ResPro.Api.Data;
 using ResPro.Api.DTOs.D_Negociacoes;
+using ResPro.Api.Models;
 
 namespace ResPro.Api.Controllers.D_Negociacoes;
 
@@ -79,5 +80,69 @@ public class NegociacoesController : ControllerBase
             return NotFound("Negociação não encontrada.");
 
         return Ok(negociacao);
+    }
+
+
+    // POST: api/negociacoes
+    [HttpPost]
+    public async Task<IActionResult> Solicitar(NovaNegociacaoDto dto)
+    {
+        if (dto.QuantidadeSolicitada <= 0)
+            return BadRequest("A quantidade solicitada deve ser maior que zero.");
+
+        var anuncio = await _context.Anuncios
+            .Include(a => a.Lote)
+                .ThenInclude(l => l.Residuo)
+                    .ThenInclude(r => r.LocalArmazenamento)
+                        .ThenInclude(l => l.Empresa)
+            .FirstOrDefaultAsync(a => a.IdAnuncio == dto.IdAnuncio);
+
+        if (anuncio == null)
+            return NotFound("Anúncio não encontrado.");
+
+        if (anuncio.Status != "ATIVO")
+            return BadRequest("Este anúncio não está ativo.");
+
+        if (anuncio.DataExpiracao.HasValue &&
+            anuncio.DataExpiracao.Value < DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest("Este anúncio está expirado.");
+
+        var empresaSolicitante = await _context.Empresas
+            .FirstOrDefaultAsync(e => e.IdEmpresa == dto.IdEmpresaSolicitante);
+
+        if (empresaSolicitante == null)
+            return NotFound("Empresa solicitante não encontrada.");
+
+        if (empresaSolicitante.Situacao != "APROVADA")
+            return BadRequest("A empresa precisa estar aprovada para negociar.");
+
+        var empresaAnunciante = anuncio.Lote.Residuo
+            .LocalArmazenamento.Empresa;
+
+        if (empresaAnunciante.IdEmpresa == dto.IdEmpresaSolicitante)
+            return BadRequest("A empresa não pode negociar o próprio anúncio.");
+
+        if (dto.QuantidadeSolicitada > anuncio.QuantidadeOfertada)
+            return BadRequest("A quantidade solicitada ultrapassa a quantidade ofertada.");
+
+        var negociacao = new Negociacao
+        {
+            IdAnuncio = dto.IdAnuncio,
+            IdEmpresaSolicitante = dto.IdEmpresaSolicitante,
+            QuantidadeSolicitada = dto.QuantidadeSolicitada,
+            ValorNegociado = dto.ValorNegociado,
+            FormaPagamento = dto.FormaPagamento,
+            Status = "PENDENTE",
+            DataSolicitacao = DateTime.Now
+        };
+
+        _context.Negociacoes.Add(negociacao);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(
+            nameof(BuscarPorId),
+            new { id = negociacao.IdNegociacao },
+            new { mensagem = "Solicitação enviada com sucesso.", id = negociacao.IdNegociacao }
+        );
     }
 }
