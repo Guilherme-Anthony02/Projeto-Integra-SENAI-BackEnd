@@ -13,6 +13,9 @@ public partial class Usuario
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 
+    // Permissão individual para publicar anúncios
+    public bool PodeAnunciar { get; set; } = false;
+
     public virtual Empresa Empresa { get; set; } = null!;
 
     public virtual ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();

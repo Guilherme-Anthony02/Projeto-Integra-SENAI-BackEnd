@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -21,15 +21,12 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Controllers\A_SistemaUsuarios\" />
     <Folder Include="Controllers\B_GestaoResiduos\" />
     <Folder Include="Controllers\C_Marketplace\" />
     <Folder Include="Controllers\D_Negociacoes\" />
-    <Folder Include="DTOs\A_SistemaUsuarios\" />
     <Folder Include="DTOs\B_GestaoResiduos\" />
     <Folder Include="DTOs\C_Marketplace\" />
     <Folder Include="DTOs\D_Negociacoes\" />
-    <Folder Include="Services\A_SistemaUsuarios\" />
     <Folder Include="Services\B_GestaoResiduos\" />
     <Folder Include="Services\C_Marketplace\" />
     <Folder Include="Services\D_Negociacoes\" />

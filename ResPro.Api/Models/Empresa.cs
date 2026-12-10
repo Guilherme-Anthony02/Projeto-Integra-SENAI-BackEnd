@@ -17,6 +17,9 @@ public partial class Empresa
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 
+    // Situação da solicitação da empresa
+    public string Situacao { get; set; } = "PENDENTE";
+
     public virtual ICollection<Destinacao> DestinacoesRecebidas { get; set; } = new List<Destinacao>();
     public virtual ICollection<Destinacao> DestinacoesEnviadas { get; set; } = new List<Destinacao>();
     public virtual ICollection<LocalArmazenamento> LocaisArmazenamento { get; set; } = new List<LocalArmazenamento>();
