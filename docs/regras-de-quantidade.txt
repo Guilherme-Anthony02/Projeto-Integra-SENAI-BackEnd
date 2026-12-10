@@ -14,3 +14,7 @@ Ao criar negociação, validar o saldo atual e gravar a reserva de forma atômic
 
 ESTADO DO C
 AnuncioService calcula quantidadeDisponivel descontando PENDENTE, ACEITA e CONCLUIDA. A criação/alteração de negociações não existe neste backend no momento; a validação concorrente precisa ser concluída junto com o módulo D.
+
+
+///////////
+
