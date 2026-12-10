@@ -4,7 +4,7 @@ namespace ResPro.Api.DTOs.C_Marketplace;
 
 public sealed class NovoAnuncioDto : IValidatableObject
 {
-    [Required] public int IdLote { get; init; }
+    [Range(1, int.MaxValue, ErrorMessage = "Informe o lote.")] public int IdLote { get; init; }
     [Required, MaxLength(150)] public string Titulo { get; init; } = "";
     [Required] public string Descricao { get; init; } = "";
     public decimal QuantidadeOfertada { get; init; }

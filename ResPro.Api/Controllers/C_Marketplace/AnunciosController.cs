@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using ResPro.Api.Constantes;
 using ResPro.Api.DTOs.C_Marketplace;
 using ResPro.Api.Services.C_Marketplace;
 
 namespace ResPro.Api.Controllers.C_Marketplace;
 
 [ApiController]
-[Route("api/anuncios")]
+[Route(RotasApi.Anuncios)]
 public sealed class AnunciosController(IAnuncioService service) : ControllerBase
 {
     [HttpGet]
