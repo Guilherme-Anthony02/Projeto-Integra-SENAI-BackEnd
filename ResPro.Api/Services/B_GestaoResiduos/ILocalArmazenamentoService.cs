@@ -1,14 +1,4 @@
-﻿using ResPro.Api.Data;
-using ResPro.Api.DTOs.B_GestaoResiduos;
-using ResPro.Api.Models;
-
-namespace ResPro.Api.Services.B_GestaoResiduos
-{
-    public class ILocalArmazenamentoService
-    {
-    }
-}
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ResPro.Api.Data;
 using ResPro.Api.DTOs.B_GestaoResiduos;
 using ResPro.Api.Models;

@@ -228,10 +228,10 @@ public class ResiduoService : IResiduoService
             return "O nome deve ter entre 2 e 150 caracteres.";
         if (descricao.Length is < 1 or > 255)
             return "A descrição deve ter entre 1 e 255 caracteres.";
-        if (!ClassificacoesResiduo.EhValida(classificacao))
-            return $"Classificação inválida. Use: {string.Join(", ", ClassificacoesResiduo.Todas)}.";
-        if (!UnidadesMedida.EhValida(unidadeMedida))
-            return $"Unidade de medida inválida. Use: {string.Join(", ", UnidadesMedida.Todas)}.";
+        if (!ValoresPermitidos.ClassificacaoValida(classificacao))
+            return $"Classificação inválida. Use: {string.Join(", ", ValoresPermitidos.Classificacoes)}.";
+        if (!ValoresPermitidos.UnidadeValida(unidadeMedida))
+            return $"Unidade de medida inválida. Use: {string.Join(", ", ValoresPermitidos.Unidades)}.";
         return null;
     }
 

@@ -101,7 +101,7 @@ public class LoteService : ILoteService
         var status = string.IsNullOrWhiteSpace(dto.StatusReaproveitamento)
             ? StatusReaproveitamento.Pendente
             : dto.StatusReaproveitamento.Trim();
-        if (!StatusReaproveitamento.EhValido(status))
+        if (!ValoresPermitidos.StatusValido(status))
             return ResultadoServico<LoteRespostaDto>.Falha(TipoErro.Validacao, MensagemStatusInvalido());
 
         var data = dto.DataGeracao ?? DateOnly.FromDateTime(DateTime.Today);
@@ -138,7 +138,7 @@ public class LoteService : ILoteService
             return ResultadoServico<LoteRespostaDto>.Falha(TipoErro.Validacao, erroQuantidade);
 
         var status = dto.StatusReaproveitamento.Trim();
-        if (!StatusReaproveitamento.EhValido(status))
+        if (!ValoresPermitidos.StatusValido(status))
             return ResultadoServico<LoteRespostaDto>.Falha(TipoErro.Validacao, MensagemStatusInvalido());
 
         var data = dto.DataGeracao!.Value;
@@ -183,7 +183,7 @@ public class LoteService : ILoteService
             return ResultadoServico<LoteRespostaDto>.Falha(TipoErro.NaoEncontrado, "Lote não encontrado.");
 
         var status = (statusReaproveitamento ?? string.Empty).Trim();
-        if (!StatusReaproveitamento.EhValido(status))
+        if (!ValoresPermitidos.StatusValido(status))
             return ResultadoServico<LoteRespostaDto>.Falha(TipoErro.Validacao, MensagemStatusInvalido());
 
         var erroStatus = await VerificarStatusComAnuncioAtivoAsync(id, status);
@@ -246,7 +246,7 @@ public class LoteService : ILoteService
             return "A quantidade excede o limite permitido (99.999.999,99).";
         if (decimal.Round(quantidade, 2) != quantidade)
             return "A quantidade aceita no máximo 2 casas decimais.";
-        if (UnidadesMedida.EhContagem(unidadeMedida) && quantidade != decimal.Truncate(quantidade))
+        if (ValoresPermitidos.UnidadeEhContagem(unidadeMedida) && quantidade != decimal.Truncate(quantidade))
             return $"Para a unidade \"{UnidadesMedida.Unidade}\", informe um número inteiro.";
         return null;
     }
@@ -257,7 +257,7 @@ public class LoteService : ILoteService
             : null;
 
     private static string MensagemStatusInvalido() =>
-        $"Status de reaproveitamento inválido. Use: {string.Join(", ", StatusReaproveitamento.Todos)}.";
+        $"Status de reaproveitamento inválido. Use: {string.Join(", ", ValoresPermitidos.Status)}.";
 
     // Só lote ELEGIVEL pode ter anúncio ativo (módulo C).
     private async Task<string?> VerificarStatusComAnuncioAtivoAsync(int idLote, string novoStatus)
