@@ -16,6 +16,7 @@ public partial class Empresa
     public string Estado { get; set; } = null!;
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
+    public string Situacao { get; set; } = null!;
 
     public virtual ICollection<Destinacao> DestinacoesRecebidas { get; set; } = new List<Destinacao>();
     public virtual ICollection<Destinacao> DestinacoesEnviadas { get; set; } = new List<Destinacao>();

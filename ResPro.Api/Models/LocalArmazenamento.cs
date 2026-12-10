@@ -10,5 +10,5 @@ public partial class LocalArmazenamento
 
     public virtual Empresa Empresa { get; set; } = null!;
 
-    public virtual ICollection<LoteResiduo> LotesResiduos { get; set; } = new List<LoteResiduo>();
+    public virtual ICollection<Residuo> Residuos { get; set; } = new List<Residuo>();
 }
