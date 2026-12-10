@@ -17,9 +17,9 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
     private static IQueryable<AnuncioBase> ProjetarDetalhes(IQueryable<Anuncio> consulta) => consulta.Select(a => new AnuncioBase(
         a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao, a.QuantidadeOfertada, a.Preco,
         a.DataPublicacao, a.DataExpiracao, a.Status, a.Modalidade,
-        new EmpresaAnuncioDto(a.Lote.LocalArmazenamento.Empresa.IdEmpresa,
-            a.Lote.LocalArmazenamento.Empresa.NomeFantasia, a.Lote.LocalArmazenamento.Empresa.RazaoSocial,
-            a.Lote.LocalArmazenamento.Empresa.Cidade, a.Lote.LocalArmazenamento.Empresa.Estado),
+        new EmpresaAnuncioDto(a.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa,
+            a.Lote.Residuo.LocalArmazenamento.Empresa.NomeFantasia, a.Lote.Residuo.LocalArmazenamento.Empresa.RazaoSocial,
+            a.Lote.Residuo.LocalArmazenamento.Empresa.Cidade, a.Lote.Residuo.LocalArmazenamento.Empresa.Estado),
         new ResiduoAnuncioDto(a.Lote.Residuo.IdResiduo, a.Lote.Residuo.Nome,
             a.Lote.Residuo.Classificacao, a.Lote.Residuo.UnidadeMedida),
         new LoteAnuncioDto(a.Lote.IdLote),
@@ -29,13 +29,16 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
 
     private async Task<List<AnuncioDetalhadoDto>> MapearAsync(List<AnuncioBase> anuncios, CancellationToken ct)
     {
-        var ids = anuncios.Select(a => a.IdLote).Distinct().ToArray();
-        var fotos = await db.ImagensLotes.AsNoTracking().Where(i => ids.Contains(i.IdLote))
-            .GroupBy(i => i.IdLote).Select(g => new { IdLote = g.Key, Caminho = g.OrderBy(i => i.OrdemImagem).ThenBy(i => i.IdImagem).Select(i => i.CaminhoImagem).FirstOrDefault() })
-            .ToDictionaryAsync(x => x.IdLote, x => x.Caminho, ct);
+        var ids = anuncios.Select(a => a.IdAnuncio).ToArray();
+        var fotos = await db.ImagensAnuncios.AsNoTracking()
+            .Where(i => ids.Contains(i.IdAnuncio))
+            .OrderBy(i => i.OrdemImagem).ThenBy(i => i.IdImagem)
+            .Select(i => new { i.IdAnuncio, i.UrlImagem })
+            .ToListAsync(ct);
+        var primeira = fotos.GroupBy(f => f.IdAnuncio).ToDictionary(g => g.Key, g => g.First().UrlImagem);
         return anuncios.Select(a => new AnuncioDetalhadoDto(a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao,
             a.QuantidadeOfertada, a.Preco, a.DataPublicacao, a.DataExpiracao, a.Status, a.Modalidade,
-            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(fotos.GetValueOrDefault(a.IdLote)), a.QuantidadeDisponivel)).ToList();
+            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(primeira.GetValueOrDefault(a.IdAnuncio)), a.QuantidadeDisponivel)).ToList();
     }
 
     private string? ObterImagemUrl(string? caminho) => imagens.UrlPublica(caminho);
@@ -66,7 +69,8 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
     {
         ExigirGestor();
         var anuncios = await ProjetarDetalhes(db.Anuncios.AsNoTracking()
-            .Where(a => a.Lote.LocalArmazenamento.IdEmpresa == usuario.IdEmpresa)).ToListAsync(ct);
+            .Where(a => a.Lote.Residuo.LocalArmazenamento.IdEmpresa == usuario.IdEmpresa)
+            .OrderByDescending(a => a.DataPublicacao)).ToListAsync(ct);
         return await MapearAsync(anuncios, ct);
     }
 
@@ -87,7 +91,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
             ?? throw new MarketplaceNaoEncontradoException("Lote não encontrado.");
         var idEmpresaDoLote = await db.LotesResiduos.AsNoTracking()
             .Where(l => l.IdLote == lote.IdLote)
-            .Select(l => l.LocalArmazenamento.IdEmpresa)
+            .Select(l => l.Residuo.LocalArmazenamento.IdEmpresa)
             .SingleAsync(ct);
         if (idEmpresaDoLote != usuario.IdEmpresa)
             throw new MarketplaceAcessoNegadoException("O lote não pertence à sua empresa.");
@@ -112,7 +116,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
             throw new MarketplaceRegraDeNegocioException("Status inválido.");
         var resultado = await db.Anuncios
             .Where(a => a.IdAnuncio == id)
-            .Select(a => new { Anuncio = a, IdEmpresa = a.Lote.LocalArmazenamento.IdEmpresa })
+            .Select(a => new { Anuncio = a, IdEmpresa = a.Lote.Residuo.LocalArmazenamento.IdEmpresa })
             .FirstOrDefaultAsync(ct)
             ?? throw new MarketplaceNaoEncontradoException("Anúncio não encontrado.");
         if (resultado.IdEmpresa != usuario.IdEmpresa)
@@ -127,14 +131,20 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
 
     private async Task<decimal> QuantidadeLivreAsync(LoteResiduo lote, CancellationToken ct)
     {
-        // PROVISORIO: alinhar com o modulo B
-        var ofertada = await db.Anuncios.AsNoTracking().Where(a => a.IdLote == lote.IdLote && (a.Status == StatusAnuncio.Ativo || a.Status == StatusAnuncio.Pausado))
+        // Anúncio ATIVO/PAUSADO reserva a quantidade ofertada inteira.
+        var emAnuncioAberto = await db.Anuncios.AsNoTracking()
+            .Where(a => a.IdLote == lote.IdLote && (a.Status == StatusAnuncio.Ativo || a.Status == StatusAnuncio.Pausado))
             .SumAsync(a => (decimal?)a.QuantidadeOfertada, ct) ?? 0;
-        return lote.QuantidadeInicial - ofertada;
+        // Anúncio ENCERRADO só mantém descontado o que já foi aceito/concluído (material consumido).
+        var consumidoEmEncerrados = await db.Negociacoes.AsNoTracking()
+            .Where(n => n.Anuncio.IdLote == lote.IdLote && n.Anuncio.Status == StatusAnuncio.Encerrado
+                && (n.Status == StatusNegociacao.Aceita || n.Status == StatusNegociacao.Concluida))
+            .SumAsync(n => (decimal?)n.QuantidadeSolicitada, ct) ?? 0;
+        return lote.QuantidadeInicial - emAnuncioAberto - consumidoEmEncerrados;
     }
 
     private void ExigirGestor()
     {
-        if (usuario.Cargo != "GESTOR") throw new MarketplaceAcessoNegadoException("Apenas gestores podem realizar esta ação.");
+        if (usuario.Cargo != Cargos.Gestor) throw new MarketplaceAcessoNegadoException("Apenas gestores podem realizar esta ação.");
     }
 }
