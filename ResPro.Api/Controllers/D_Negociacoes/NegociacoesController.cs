@@ -145,4 +145,63 @@ public class NegociacoesController : ControllerBase
             new { mensagem = "Solicitação enviada com sucesso.", id = negociacao.IdNegociacao }
         );
     }
+
+
+    [HttpPatch("{id}/aceitar")]
+    public async Task<IActionResult> Aceitar(
+        int id,
+        [FromBody] RespostaNegociacaoDto dto)
+    {
+        return await ResponderNegociacao(id, dto, "ACEITA");
+    }
+
+    [HttpPatch("{id}/recusar")]
+    public async Task<IActionResult> Recusar(
+        int id,
+        [FromBody] RespostaNegociacaoDto dto)
+    {
+        return await ResponderNegociacao(id, dto, "RECUSADA");
+    }
+
+    private async Task<IActionResult> ResponderNegociacao(
+        int id,
+        RespostaNegociacaoDto dto,
+        string novoStatus)
+    {
+        var negociacao = await _context.Negociacoes
+            .Include(n => n.Anuncio)
+                .ThenInclude(a => a.Lote)
+                    .ThenInclude(l => l.Residuo)
+                        .ThenInclude(r => r.LocalArmazenamento)
+                            .ThenInclude(l => l.Empresa)
+            .FirstOrDefaultAsync(n => n.IdNegociacao == id);
+
+        if (negociacao == null)
+            return NotFound("Negociação não encontrada.");
+
+        if (negociacao.Status != "PENDENTE")
+            return BadRequest("Esta negociação já recebeu uma resposta.");
+
+        var idEmpresaAnunciante =
+            negociacao.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa;
+
+        if (dto.IdEmpresaResponsavel != idEmpresaAnunciante)
+            return Forbid();
+
+        negociacao.Status = novoStatus;
+
+        if (novoStatus == "ACEITA")
+            negociacao.DataConclusao = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            mensagem = novoStatus == "ACEITA"
+                ? "Negociação aceita com sucesso."
+                : "Negociação recusada com sucesso.",
+            negociacao.IdNegociacao,
+            negociacao.Status
+        });
+    }
 }
