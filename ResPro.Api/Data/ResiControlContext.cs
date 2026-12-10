@@ -14,7 +14,7 @@ public partial class ResiControlContext : DbContext
 
     public virtual DbSet<Empresa> Empresas { get; set; }
 
-    public virtual DbSet<ImagemLote> ImagensLotes { get; set; }
+    public virtual DbSet<ImagemAnuncio> ImagensAnuncios { get; set; }
 
     public virtual DbSet<ItemNegociacao> ItensNegociacao { get; set; }
 
@@ -126,22 +126,23 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Estado).HasMaxLength(2).IsFixedLength().HasColumnName("estado");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
+            entity.Property(e => e.Situacao).IsRequired().HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','APROVADA','REPROVADA')").HasColumnName("situacao");
         });
 
-        modelBuilder.Entity<ImagemLote>(entity =>
+        modelBuilder.Entity<ImagemAnuncio>(entity =>
         {
             entity.HasKey(e => e.IdImagem).HasName("PRIMARY");
-            entity.ToTable("imagens_lotes");
+            entity.ToTable("imagens_anuncios");
 
-            entity.HasIndex(e => e.IdLote);
+            entity.HasIndex(e => e.IdAnuncio);
 
             entity.Property(e => e.IdImagem).HasColumnName("id_imagem");
-            entity.Property(e => e.IdLote).HasColumnName("id_lote");
-            entity.Property(e => e.CaminhoImagem).HasMaxLength(500).HasColumnName("caminho_imagem");
-            entity.Property(e => e.OrdemImagem).HasDefaultValue(0).HasColumnName("ordem_imagem");
+            entity.Property(e => e.IdAnuncio).HasColumnName("id_anuncio");
+            entity.Property(e => e.UrlImagem).HasMaxLength(500).HasColumnName("url_imagem");
+            entity.Property(e => e.OrdemImagem).HasColumnName("ordem_imagem");
 
-            entity.HasOne(d => d.Lote).WithMany(p => p.Imagens)
-                .HasForeignKey(d => d.IdLote)
+            entity.HasOne(d => d.Anuncio).WithMany(p => p.Imagens)
+                .HasForeignKey(d => d.IdAnuncio)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -194,11 +195,9 @@ public partial class ResiControlContext : DbContext
             entity.ToTable("lotes_residuos");
 
             entity.HasIndex(e => e.IdResiduo, "fk_lotes_residuos_residuos1_idx");
-            entity.HasIndex(e => e.IdLocalArmazenamento, "fk_lotes_locais_armazenamento_idx");
 
             entity.Property(e => e.IdLote).HasColumnName("id_lote");
             entity.Property(e => e.IdResiduo).HasColumnName("id_residuo");
-            entity.Property(e => e.IdLocalArmazenamento).HasColumnName("id_local_armazenamento");
             entity.Property(e => e.QuantidadeInicial).HasPrecision(10, 2).HasColumnName("quantidade_inicial");
             entity.Property(e => e.DataGeracao).HasColumnName("data_geracao");
             entity.Property(e => e.StatusReaproveitamento).HasColumnType("enum('PENDENTE','ELEGIVEL','NAO_ELEGIVEL')").HasColumnName("status_reaproveitamento");
@@ -207,11 +206,6 @@ public partial class ResiControlContext : DbContext
                 .HasForeignKey(d => d.IdResiduo)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_lotes_residuos_residuos1");
-
-            entity.HasOne(d => d.LocalArmazenamento).WithMany(p => p.LotesResiduos)
-                .HasForeignKey(d => d.IdLocalArmazenamento)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_lotes_locais_armazenamento");
         });
 
         modelBuilder.Entity<Mensagem>(entity =>
@@ -273,16 +267,23 @@ public partial class ResiControlContext : DbContext
             entity.HasKey(e => e.IdResiduo).HasName("PRIMARY");
             entity.ToTable("residuos");
 
+            entity.HasIndex(e => e.IdLocalArmazenamento, "fk_residuos_locais_armazenamento1_idx");
             entity.HasIndex(e => e.IdUsuario, "fk_residuos_usuarios1_idx");
 
             entity.Property(e => e.IdResiduo).HasColumnName("id_residuo");
             entity.Property(e => e.IdUsuario).HasColumnName("id_usuario");
+            entity.Property(e => e.IdLocalArmazenamento).HasColumnName("id_local_armazenamento");
             entity.Property(e => e.Nome).HasMaxLength(150).HasColumnName("nome");
             entity.Property(e => e.Descricao).HasMaxLength(255).HasColumnName("descricao");
             entity.Property(e => e.Classificacao).HasColumnType("enum('PERIGOSO','NAO_PERIGOSO','NAO_CLASSIFICADO')").HasColumnName("classificacao");
             entity.Property(e => e.UnidadeMedida).HasColumnType("enum('kg','t','L','m3','unidade')").HasColumnName("unidade_medida");
-            entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
+            entity.Property(e => e.DataCadastro).HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
+
+            entity.HasOne(d => d.LocalArmazenamento).WithMany(p => p.Residuos)
+                .HasForeignKey(d => d.IdLocalArmazenamento)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_residuos_locais_armazenamento1");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Residuos)
                 .HasForeignKey(d => d.IdUsuario)
@@ -309,6 +310,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Cargo).HasColumnType("enum('ADMINISTRADOR','GESTOR','OPERADOR')").HasColumnName("cargo");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
+            entity.Property(e => e.PodeAnunciar).IsRequired().HasDefaultValue(false).HasColumnType("tinyint(1)").HasColumnName("pode_anunciar");
 
             entity.HasOne(d => d.Empresa).WithMany(p => p.Usuarios)
                 .HasForeignKey(d => d.IdEmpresa)
