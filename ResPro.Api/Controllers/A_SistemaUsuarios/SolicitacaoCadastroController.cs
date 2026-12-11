@@ -216,4 +216,137 @@ public class SolicitacaoCadastroController : ControllerBase
             });
         }
     }
+
+    // ==========================================
+    // PATCH - SUSPENDER EMPRESA
+    // ==========================================
+
+    [HttpPatch("{id:int}/suspender")]
+    public async Task<IActionResult> Suspender(int id)
+    {
+        try
+        {
+            await _service.SuspenderAsync(id);
+
+            return Ok(new
+            {
+                mensagem = "Empresa suspensa com sucesso!",
+                idEmpresa = id,
+                situacao = "APROVADA",
+                ativo = false
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao suspender empresa.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível suspender a empresa."
+            });
+        }
+    }
+
+    // ==========================================
+    // PATCH - REATIVAR EMPRESA
+    // ==========================================
+
+    [HttpPatch("{id:int}/reativar")]
+    public async Task<IActionResult> Reativar(int id)
+    {
+        try
+        {
+            await _service.ReativarAsync(id);
+
+            return Ok(new
+            {
+                mensagem = "Empresa reativada com sucesso!",
+                idEmpresa = id,
+                situacao = "APROVADA",
+                ativo = true
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao reativar empresa.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível reativar a empresa."
+            });
+        }
+    }
+
+    // ==========================================
+    // PATCH - REABRIR SOLICITAÇÃO
+    // ==========================================
+
+    [HttpPatch("{id:int}/reabrir")]
+    public async Task<IActionResult> Reabrir(int id)
+    {
+        try
+        {
+            await _service.ReabrirAsync(id);
+
+            return Ok(new
+            {
+                mensagem = "Solicitação reaberta com sucesso!",
+                idEmpresa = id,
+                situacao = "PENDENTE",
+                ativo = false
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao reabrir solicitação.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível reabrir a solicitação."
+            });
+        }
+    }
+
 }

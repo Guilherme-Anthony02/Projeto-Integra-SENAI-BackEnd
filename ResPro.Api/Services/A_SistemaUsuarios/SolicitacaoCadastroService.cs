@@ -295,6 +295,128 @@ public class SolicitacaoCadastroService
         }
     }
 
+    // ==========================================
+    // SUSPENDER EMPRESA
+    // ==========================================
+
+    public async Task SuspenderAsync(int idEmpresa)
+    {
+        var empresa = await _context.Empresas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.IdEmpresa == idEmpresa);
+
+        if (empresa == null)
+        {
+            throw new KeyNotFoundException(
+                "Empresa não encontrada.");
+        }
+
+        if (empresa.Situacao != "APROVADA")
+        {
+            throw new InvalidOperationException(
+                "Somente empresas aprovadas podem ser suspensas.");
+        }
+
+        if (empresa.Ativo != true)
+        {
+            throw new InvalidOperationException(
+                "Esta empresa já está suspensa.");
+        }
+
+        int alterados = await _context.Empresas
+            .Where(e =>
+                e.IdEmpresa == idEmpresa &&
+                e.Situacao == "APROVADA" &&
+                e.Ativo == true)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Ativo, (bool?)false));
+
+        if (alterados == 0)
+        {
+            throw new InvalidOperationException(
+                "A situação da empresa foi alterada.");
+        }
+    }
+
+    // ==========================================
+    // REATIVAR EMPRESA
+    // ==========================================
+
+    public async Task ReativarAsync(int idEmpresa)
+    {
+        var empresa = await _context.Empresas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.IdEmpresa == idEmpresa);
+
+        if (empresa == null)
+        {
+            throw new KeyNotFoundException(
+                "Empresa não encontrada.");
+        }
+
+        if (empresa.Situacao != "APROVADA")
+        {
+            throw new InvalidOperationException(
+                "Somente empresas aprovadas podem ser reativadas.");
+        }
+
+        if (empresa.Ativo == true)
+        {
+            throw new InvalidOperationException(
+                "Esta empresa já está ativa.");
+        }
+
+        int alterados = await _context.Empresas
+            .Where(e =>
+                e.IdEmpresa == idEmpresa &&
+                e.Situacao == "APROVADA" &&
+                e.Ativo != true)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Ativo, (bool?)true));
+
+        if (alterados == 0)
+        {
+            throw new InvalidOperationException(
+                "A situação da empresa foi alterada.");
+        }
+    }
+
+    // ==========================================
+    // REABRIR SOLICITAÇÃO
+    // ==========================================
+
+    public async Task ReabrirAsync(int idEmpresa)
+    {
+        var empresa = await _context.Empresas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.IdEmpresa == idEmpresa);
+
+        if (empresa == null)
+        {
+            throw new KeyNotFoundException(
+                "Empresa não encontrada.");
+        }
+
+        if (empresa.Situacao != "REPROVADA")
+        {
+            throw new InvalidOperationException(
+                "Somente solicitações reprovadas podem ser reabertas.");
+        }
+
+        int alterados = await _context.Empresas
+            .Where(e =>
+                e.IdEmpresa == idEmpresa &&
+                e.Situacao == "REPROVADA")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Situacao, "PENDENTE")
+                .SetProperty(e => e.Ativo, (bool?)false));
+
+        if (alterados == 0)
+        {
+            throw new InvalidOperationException(
+                "A situação da empresa foi alterada.");
+        }
+    }
 
     // ==========================================
     // VALIDAÇÃO DO CPF
