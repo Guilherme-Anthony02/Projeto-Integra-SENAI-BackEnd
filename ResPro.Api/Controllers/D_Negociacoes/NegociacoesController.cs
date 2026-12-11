@@ -132,7 +132,7 @@ public class NegociacoesController : ControllerBase
             QuantidadeSolicitada = dto.QuantidadeSolicitada,
             ValorNegociado = dto.ValorNegociado,
             FormaPagamento = dto.FormaPagamento,
-            Status = "PENDENTE",
+            Status = StatusNegociacao.Pendente,
             DataSolicitacao = DateTime.Now
         };
 
@@ -179,8 +179,10 @@ public class NegociacoesController : ControllerBase
         if (negociacao == null)
             return NotFound("Negociação não encontrada.");
 
-        if (negociacao.Status != "PENDENTE")
+        if (negociacao.Status != StatusNegociacao.Pendente)
             return BadRequest("Esta negociação já recebeu uma resposta.");
+
+        negociacao.Status = novoStatus;
 
         var idEmpresaAnunciante =
             negociacao.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa;
@@ -190,18 +192,99 @@ public class NegociacoesController : ControllerBase
 
         negociacao.Status = novoStatus;
 
-        if (novoStatus == "ACEITA")
-            negociacao.DataConclusao = DateTime.Now;
+        if (novoStatus == StatusNegociacao.Aceita)
+
+            await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            mensagem = novoStatus == StatusNegociacao.Aceita
+                ? "Negociação aceita com sucesso."
+                : "Negociação recusada com sucesso.",
+            negociacao.IdNegociacao,
+            negociacao.Status
+        });
+    }
+
+    // PATCH: api/negociacoes/{id}/cancelar
+    [HttpPatch("{id:int}/cancelar")]
+    public async Task<IActionResult> Cancelar(
+        int id,
+        [FromBody] RespostaNegociacaoDto dto)
+    {
+        var negociacao = await _context.Negociacoes
+            .Include(n => n.Anuncio)
+                .ThenInclude(a => a.Lote)
+                    .ThenInclude(l => l.Residuo)
+                        .ThenInclude(r => r.LocalArmazenamento)
+                            .ThenInclude(l => l.Empresa)
+            .FirstOrDefaultAsync(n => n.IdNegociacao == id);
+
+        if (negociacao == null)
+            return NotFound("Negociação não encontrada.");
+
+        if (negociacao.Status != StatusNegociacao.Pendente &&
+            negociacao.Status != StatusNegociacao.Aceita)
+            return BadRequest("Esta negociação não pode ser cancelada.");
+
+        var idEmpresaAnunciante = negociacao.Anuncio.Lote.Residuo
+            .LocalArmazenamento.Empresa.IdEmpresa;
+
+        var empresaSolicitante = negociacao.IdEmpresaSolicitante;
+
+        if (dto.IdEmpresaResponsavel != idEmpresaAnunciante &&
+            dto.IdEmpresaResponsavel != empresaSolicitante)
+            return Forbid();
+
+        negociacao.Status = StatusNegociacao.Cancelada;
 
         await _context.SaveChangesAsync();
 
         return Ok(new
         {
-            mensagem = novoStatus == "ACEITA"
-                ? "Negociação aceita com sucesso."
-                : "Negociação recusada com sucesso.",
+            mensagem = "Negociação cancelada com sucesso.",
             negociacao.IdNegociacao,
             negociacao.Status
+        });
+    }
+
+    // PATCH: api/negociacoes/{id}/concluir
+    [HttpPatch("{id:int}/concluir")]
+    public async Task<IActionResult> Concluir(
+        int id,
+        [FromBody] RespostaNegociacaoDto dto)
+    {
+        var negociacao = await _context.Negociacoes
+            .Include(n => n.Anuncio)
+                .ThenInclude(a => a.Lote)
+                    .ThenInclude(l => l.Residuo)
+                        .ThenInclude(r => r.LocalArmazenamento)
+                            .ThenInclude(l => l.Empresa)
+            .FirstOrDefaultAsync(n => n.IdNegociacao == id);
+
+        if (negociacao == null)
+            return NotFound("Negociação não encontrada.");
+
+        if (negociacao.Status != StatusNegociacao.Aceita)
+            return BadRequest("Somente negociações aceitas podem ser concluídas.");
+
+        var idEmpresaAnunciante = negociacao.Anuncio.Lote.Residuo
+            .LocalArmazenamento.Empresa.IdEmpresa;
+
+        if (dto.IdEmpresaResponsavel != idEmpresaAnunciante)
+            return Forbid();
+
+        negociacao.Status = StatusNegociacao.Concluida;
+        negociacao.DataConclusao = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            mensagem = "Negociação concluída com sucesso.",
+            negociacao.IdNegociacao,
+            negociacao.Status,
+            negociacao.DataConclusao
         });
     }
 }
