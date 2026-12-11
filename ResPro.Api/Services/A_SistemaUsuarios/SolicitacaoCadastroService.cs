@@ -130,6 +130,173 @@ public class SolicitacaoCadastroService
     }
 
     // ==========================================
+    // CONSULTAR SOLICITAÇÕES
+    // ==========================================
+
+    private IQueryable<SolicitacaoCadastroRespostaDTO>
+        ConsultarSolicitacoes()
+    {
+        return _context.Empresas
+            .AsNoTracking()
+            .Select(e => new SolicitacaoCadastroRespostaDTO
+            {
+                IdEmpresa = e.IdEmpresa,
+                RazaoSocial = e.RazaoSocial,
+                NomeFantasia = e.NomeFantasia,
+                Cnpj = e.Cnpj,
+                Email = e.Email,
+                Telefone = e.Telefone,
+                Cep = e.Cep,
+                Logradouro = e.Logradouro,
+                Numero = e.Numero,
+                Bairro = e.Bairro,
+                Cidade = e.Cidade,
+                Estado = e.Estado,
+                DataCadastro = e.DataCadastro,
+                Situacao = e.Situacao,
+                Ativo = e.Ativo == true,
+
+                Gestor = e.Usuarios
+                    .Where(u => u.Cargo == "GESTOR")
+                    .OrderBy(u => u.IdUsuario)
+                    .Select(u => new GestorSolicitacaoDTO
+                    {
+                        IdUsuario = u.IdUsuario,
+                        Nome = u.Nome,
+                        Cpf = u.Cpf,
+                        Email = u.Email,
+                        Telefone = u.Telefone,
+                        Cargo = u.Cargo,
+                        Ativo = u.Ativo == true
+                    })
+                    .FirstOrDefault()
+            });
+    }
+
+    // ==========================================
+    // LISTAR SOLICITAÇÕES
+    // ==========================================
+
+    public async Task<List<SolicitacaoCadastroRespostaDTO>>
+        ListarAsync()
+    {
+        return await ConsultarSolicitacoes()
+            .OrderByDescending(e => e.DataCadastro)
+            .ToListAsync();
+    }
+
+    // ==========================================
+    // BUSCAR SOLICITAÇÃO POR ID
+    // ==========================================
+
+    public async Task<SolicitacaoCadastroRespostaDTO?>
+        BuscarPorIdAsync(int idEmpresa)
+    {
+        return await ConsultarSolicitacoes()
+            .FirstOrDefaultAsync(e => e.IdEmpresa == idEmpresa);
+    }
+
+    // ==========================================
+    // APROVAR SOLICITAÇÃO
+    // ==========================================
+
+    public async Task AprovarAsync(int idEmpresa)
+    {
+        await AlterarSituacaoAsync(idEmpresa, true);
+    }
+
+    // ==========================================
+    // REPROVAR SOLICITAÇÃO
+    // ==========================================
+
+    public async Task ReprovarAsync(int idEmpresa)
+    {
+        await AlterarSituacaoAsync(idEmpresa, false);
+    }
+
+    // ==========================================
+    // ALTERAR SITUAÇÃO DA EMPRESA
+    // ==========================================
+
+    private async Task AlterarSituacaoAsync(
+        int idEmpresa,
+        bool aprovar)
+    {
+        await using var transacao =
+            await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            // Buscar empresa
+            var empresa = await _context.Empresas
+                .FirstOrDefaultAsync(
+                    e => e.IdEmpresa == idEmpresa);
+
+            if (empresa == null)
+            {
+                throw new KeyNotFoundException(
+                    "Empresa não encontrada.");
+            }
+
+            // Somente solicitações pendentes podem ser analisadas
+            if (empresa.Situacao != "PENDENTE")
+            {
+                throw new InvalidOperationException(
+                    "Esta solicitação já foi analisada.");
+            }
+
+            // Buscar gestor responsável
+            var gestor = await _context.Usuarios
+                .Where(u =>
+                    u.IdEmpresa == idEmpresa &&
+                    u.Cargo == "GESTOR")
+                .OrderBy(u => u.IdUsuario)
+                .FirstOrDefaultAsync();
+
+            if (gestor == null)
+            {
+                throw new InvalidOperationException(
+                    "A empresa não possui um gestor responsável.");
+            }
+
+            string novaSituacao = aprovar
+                ? "APROVADA"
+                : "REPROVADA";
+
+            // Alterar somente se ainda estiver pendente
+            int registrosAlterados = await _context.Empresas
+                .Where(e =>
+                    e.IdEmpresa == idEmpresa &&
+                    e.Situacao == "PENDENTE")
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(e => e.Situacao, novaSituacao)
+                    .SetProperty(e => e.Ativo, (bool?)aprovar));
+
+            if (registrosAlterados == 0)
+            {
+                throw new InvalidOperationException(
+                    "Esta solicitação já foi analisada.");
+            }
+
+            // Ativar ou manter inativo o gestor
+            gestor.Ativo = aprovar;
+
+            // Gestores aprovados podem publicar anúncios
+            gestor.PodeAnunciar = aprovar;
+
+            await _context.SaveChangesAsync();
+
+            await transacao.CommitAsync();
+        }
+        catch
+        {
+            await transacao.RollbackAsync();
+            throw;
+        }
+    }
+
+
+    // ==========================================
     // VALIDAÇÃO DO CPF
     // ==========================================
 

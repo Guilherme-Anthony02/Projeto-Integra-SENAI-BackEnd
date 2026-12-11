@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ResPro.Api.DTOs.A_SistemaUsuarios;
 using ResPro.Api.Services.A_SistemaUsuarios;
@@ -21,7 +20,10 @@ public class SolicitacaoCadastroController : ControllerBase
         _logger = logger;
     }
 
-    // POST: api/SolicitacaoCadastro
+    // ==========================================
+    // POST - CADASTRAR SOLICITAÇÃO
+    // ==========================================
+
     [HttpPost]
     public async Task<IActionResult> Cadastrar(
         [FromBody] SolicitacaoCadastroDTO dados)
@@ -57,7 +59,8 @@ public class SolicitacaoCadastroController : ControllerBase
 
             return StatusCode(500, new
             {
-                mensagem = "Não foi possível salvar a solicitação no banco de dados."
+                mensagem =
+                    "Não foi possível salvar a solicitação no banco de dados."
             });
         }
         catch (Exception ex)
@@ -67,6 +70,149 @@ public class SolicitacaoCadastroController : ControllerBase
             return StatusCode(500, new
             {
                 mensagem = "Erro interno ao cadastrar solicitação."
+            });
+        }
+    }
+
+    // ==========================================
+    // GET - LISTAR SOLICITAÇÕES
+    // ==========================================
+
+    [HttpGet]
+    public async Task<IActionResult> Listar()
+    {
+        try
+        {
+            var solicitacoes = await _service.ListarAsync();
+
+            return Ok(solicitacoes);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao listar solicitações.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível listar as solicitações."
+            });
+        }
+    }
+
+    // ==========================================
+    // GET - BUSCAR SOLICITAÇÃO POR ID
+    // ==========================================
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> BuscarPorId(int id)
+    {
+        try
+        {
+            var solicitacao =
+                await _service.BuscarPorIdAsync(id);
+
+            if (solicitacao == null)
+            {
+                return NotFound(new
+                {
+                    mensagem = "Solicitação não encontrada."
+                });
+            }
+
+            return Ok(solicitacao);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao buscar solicitação.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível consultar a solicitação."
+            });
+        }
+    }
+
+    // ==========================================
+    // PATCH - APROVAR SOLICITAÇÃO
+    // ==========================================
+
+    [HttpPatch("{id:int}/aprovar")]
+    public async Task<IActionResult> Aprovar(int id)
+    {
+        try
+        {
+            await _service.AprovarAsync(id);
+
+            return Ok(new
+            {
+                mensagem = "Empresa aprovada com sucesso!",
+                idEmpresa = id,
+                situacao = "APROVADA"
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao aprovar solicitação.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível aprovar a empresa."
+            });
+        }
+    }
+
+    // ==========================================
+    // PATCH - REPROVAR SOLICITAÇÃO
+    // ==========================================
+
+    [HttpPatch("{id:int}/reprovar")]
+    public async Task<IActionResult> Reprovar(int id)
+    {
+        try
+        {
+            await _service.ReprovarAsync(id);
+
+            return Ok(new
+            {
+                mensagem = "Solicitação reprovada com sucesso!",
+                idEmpresa = id,
+                situacao = "REPROVADA"
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                mensagem = ex.Message
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao reprovar solicitação.");
+
+            return StatusCode(500, new
+            {
+                mensagem = "Não foi possível reprovar a solicitação."
             });
         }
     }
