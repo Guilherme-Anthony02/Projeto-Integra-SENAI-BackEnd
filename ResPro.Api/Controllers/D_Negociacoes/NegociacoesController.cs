@@ -133,7 +133,16 @@ public class NegociacoesController : ControllerBase
             ValorNegociado = dto.ValorNegociado,
             FormaPagamento = dto.FormaPagamento,
             Status = StatusNegociacao.Pendente,
-            DataSolicitacao = DateTime.Now
+            DataSolicitacao = DateTime.Now,
+
+            ItensNegociacao = new List<ItemNegociacao>
+    {
+        new ItemNegociacao
+        {
+            IdLote = anuncio.IdLote,
+            Quantidade = dto.QuantidadeSolicitada
+        }
+    }
         };
 
         _context.Negociacoes.Add(negociacao);
@@ -163,6 +172,7 @@ public class NegociacoesController : ControllerBase
         return await ResponderNegociacao(id, dto, "RECUSADA");
     }
 
+
     private async Task<IActionResult> ResponderNegociacao(
         int id,
         RespostaNegociacaoDto dto,
@@ -182,19 +192,16 @@ public class NegociacoesController : ControllerBase
         if (negociacao.Status != StatusNegociacao.Pendente)
             return BadRequest("Esta negociação já recebeu uma resposta.");
 
-        negociacao.Status = novoStatus;
-
         var idEmpresaAnunciante =
-            negociacao.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa;
+            negociacao.Anuncio.Lote.Residuo
+                .LocalArmazenamento.Empresa.IdEmpresa;
 
         if (dto.IdEmpresaResponsavel != idEmpresaAnunciante)
             return Forbid();
 
         negociacao.Status = novoStatus;
 
-        if (novoStatus == StatusNegociacao.Aceita)
-
-            await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         return Ok(new
         {
