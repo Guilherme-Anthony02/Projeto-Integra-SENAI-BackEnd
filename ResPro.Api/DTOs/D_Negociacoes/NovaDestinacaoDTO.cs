@@ -1,5 +1,6 @@
 ﻿namespace ResPro.Api.DTOs.D_Negociacoes;
 
+
 public class NovaDestinacaoDto
 {
     public int IdEmpresaRemetente { get; set; }

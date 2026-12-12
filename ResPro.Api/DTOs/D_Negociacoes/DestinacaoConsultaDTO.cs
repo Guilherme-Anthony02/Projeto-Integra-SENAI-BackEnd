@@ -1,4 +1,5 @@
 ﻿namespace ResPro.Api.DTOs.D_Negociacoes;
+ 
 
 public class DestinacaoConsultaDto
 {
