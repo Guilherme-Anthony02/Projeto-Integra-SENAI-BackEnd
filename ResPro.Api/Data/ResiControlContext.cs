@@ -127,6 +127,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Situacao).HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','APROVADA','REPROVADA')").HasColumnName("situacao");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
+            entity.Property(e => e.Situacao).IsRequired().HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','APROVADA','REPROVADA')").HasColumnName("situacao");
         });
 
         modelBuilder.Entity<ImagemAnuncio>(entity =>
@@ -311,6 +312,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.PodeAnunciar).IsRequired().HasDefaultValueSql("'0'").HasColumnName("pode_anunciar");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
+            entity.Property(e => e.PodeAnunciar).IsRequired().HasDefaultValue(false).HasColumnType("tinyint(1)").HasColumnName("pode_anunciar");
 
             entity.HasOne(d => d.Empresa).WithMany(p => p.Usuarios)
                 .HasForeignKey(d => d.IdEmpresa)

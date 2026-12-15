@@ -13,6 +13,7 @@ public partial class Usuario
     public bool? PodeAnunciar { get; set; }
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
+    public bool PodeAnunciar { get; set; } = false;
 
     public virtual Empresa Empresa { get; set; } = null!;
 
