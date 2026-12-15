@@ -1,21 +1,63 @@
-
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using ResPro.Api.Data;
-using System.Text.Json.Serialization;
 using ResPro.Api.Services.A_SistemaUsuarios;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração dos Controllers.
+// CONFIGURAÇÃO DOS CONTROLLERS
+
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler =
         ReferenceHandler.IgnoreCycles);
 
-// Configuração do Swagger.
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+// CONFIGURAÇÃO DO SWAGGER
 
-// Conexão com o banco de dados MySQL.
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "ResPro API",
+        Version = "v1"
+    });
+
+    // Autenticação JWT no Swagger.
+    options.AddSecurityDefinition("Bearer",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Informe o token JWT recebido no login."
+        });
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer"
+                    }
+                },
+                Array.Empty<string>()
+            }
+        });
+});
+
+// CONEXÃO COM O BANCO DE DADOS MYSQL
+
 var connectionString = builder.Configuration
     .GetConnectionString("ResiControl")
     ?? throw new InvalidOperationException(
@@ -27,7 +69,60 @@ builder.Services.AddDbContext<ResiControlContext>(options =>
         ServerVersion.AutoDetect(connectionString)
     ));
 
-// Configuração do CORS.
+// CONFIGURAÇÃO DO JWT
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException(
+        "Chave JWT não configurada.");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException(
+        "Issuer JWT não configurado.");
+
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException(
+        "Audience JWT não configurado.");
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "A chave JWT deve possuir pelo menos 32 bytes.");
+}
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme =
+        JwtBearerDefaults.AuthenticationScheme;
+
+    options.DefaultChallengeScheme =
+        JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters =
+        new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)),
+
+            ClockSkew = TimeSpan.Zero
+        };
+});
+
+// CONFIGURAÇÃO DA AUTORIZAÇÃO
+
+builder.Services.AddAuthorization();
+
+// CONFIGURAÇÃO DO CORS
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Angular", policy =>
@@ -39,12 +134,15 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Services da Pessoa A.
+// SERVICES DA PESSOA A
+
 builder.Services.AddScoped<SolicitacaoCadastroService>();
+builder.Services.AddScoped<AuthService>();
 
 var app = builder.Build();
 
-// Configuração do Swagger.
+// CONFIGURAÇÃO DO SWAGGER
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -56,6 +154,10 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseCors("Angular");
+
+// AUTENTICAÇÃO E AUTORIZAÇÃO
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
