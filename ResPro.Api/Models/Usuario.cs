@@ -10,7 +10,6 @@ public partial class Usuario
     public string Senha { get; set; } = null!;
     public string Telefone { get; set; } = null!;
     public string Cargo { get; set; } = null!;
-    public bool? PodeAnunciar { get; set; }
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
     public bool PodeAnunciar { get; set; } = false;

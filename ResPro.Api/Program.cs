@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using ResPro.Api.Data;
-using ResPro.Api.Services.B_GestaoResiduos;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,11 +23,6 @@ builder.Services.AddDbContext<ResiControlContext>(options =>
         connectionString,
         ServerVersion.AutoDetect(connectionString)
     ));
-
-// Services do módulo B (Gestão de Resíduos).
-builder.Services.AddScoped<IResiduoService, ResiduoService>();
-builder.Services.AddScoped<ILocalArmazenamentoService, LocalArmazenamentoService>();
-builder.Services.AddScoped<ILoteService, LoteService>();
 
 // Permite a comunicação entre o Angular e a API.
 builder.Services.AddCors(options =>
