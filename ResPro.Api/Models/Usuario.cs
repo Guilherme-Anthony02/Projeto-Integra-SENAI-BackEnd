@@ -12,9 +12,10 @@ public partial class Usuario
     public string Cargo { get; set; } = null!;
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
+    public bool PodeAnunciar { get; set; } = false;
 
-    public virtual Empresa IdEmpresaNavigation { get; set; } = null!;
+    public virtual Empresa Empresa { get; set; } = null!;
 
-    public virtual ICollection<Mensagen> Mensagens { get; set; } = new List<Mensagen>();
+    public virtual ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();
     public virtual ICollection<Residuo> Residuos { get; set; } = new List<Residuo>();
 }
