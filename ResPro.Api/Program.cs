@@ -71,9 +71,24 @@ builder.Services.AddDbContext<ResiControlContext>(options =>
 
 // CONFIGURAÇÃO DO JWT
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException(
-        "Chave JWT não configurada.");
+var jwtKey = builder.Configuration["Jwt:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    if (builder.Environment.IsDevelopment())
+    {
+        jwtKey = Convert.ToBase64String(
+            System.Security.Cryptography
+                .RandomNumberGenerator.GetBytes(64));
+
+        builder.Configuration["Jwt:Key"] = jwtKey;
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "Chave JWT não configurada.");
+    }
+}
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"]
     ?? throw new InvalidOperationException(
