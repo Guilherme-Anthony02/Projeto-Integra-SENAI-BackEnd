@@ -14,6 +14,7 @@ public partial class Empresa
     public string Bairro { get; set; } = null!;
     public string Cidade { get; set; } = null!;
     public string Estado { get; set; } = null!;
+    public string Situacao { get; set; } = null!; // PENDENTE, APROVADA ou REPROVADA
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
     public string Situacao { get; set; } = "PENDENTE";
