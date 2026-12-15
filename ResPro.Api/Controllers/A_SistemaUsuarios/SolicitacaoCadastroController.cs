@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using ResPro.Api.DTOs.A_SistemaUsuarios;
 using ResPro.Api.Services.A_SistemaUsuarios;
@@ -7,6 +8,7 @@ namespace ResPro.Api.Controllers.A_SistemaUsuarios;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "ADMINISTRADOR")]
 public class SolicitacaoCadastroController : ControllerBase
 {
     private readonly SolicitacaoCadastroService _service;
@@ -22,8 +24,10 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // POST - CADASTRAR SOLICITAÇÃO
+    // ACESSO PÚBLICO
     // ==========================================
 
+    [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> Cadastrar(
         [FromBody] SolicitacaoCadastroDTO dados)
@@ -76,6 +80,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // GET - LISTAR SOLICITAÇÕES
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpGet]
@@ -100,6 +105,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // GET - BUSCAR SOLICITAÇÃO POR ID
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpGet("{id:int}")]
@@ -133,6 +139,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // PATCH - APROVAR SOLICITAÇÃO
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpPatch("{id:int}/aprovar")]
@@ -176,6 +183,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // PATCH - REPROVAR SOLICITAÇÃO
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpPatch("{id:int}/reprovar")]
@@ -219,6 +227,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // PATCH - SUSPENDER EMPRESA
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpPatch("{id:int}/suspender")]
@@ -263,6 +272,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // PATCH - REATIVAR EMPRESA
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpPatch("{id:int}/reativar")]
@@ -307,6 +317,7 @@ public class SolicitacaoCadastroController : ControllerBase
 
     // ==========================================
     // PATCH - REABRIR SOLICITAÇÃO
+    // SOMENTE ADMINISTRADOR
     // ==========================================
 
     [HttpPatch("{id:int}/reabrir")]
@@ -348,5 +359,4 @@ public class SolicitacaoCadastroController : ControllerBase
             });
         }
     }
-
 }
