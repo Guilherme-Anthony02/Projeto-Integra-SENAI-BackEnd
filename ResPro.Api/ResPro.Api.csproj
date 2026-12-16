@@ -28,6 +28,5 @@
     <Folder Include="DTOs\D_Negociacoes\" />
     <Folder Include="Services\A_SistemaUsuarios\" />
     <Folder Include="Services\B_GestaoResiduos\" />
-    <Folder Include="Services\D_Negociacoes\" />
   </ItemGroup>
 </Project>
