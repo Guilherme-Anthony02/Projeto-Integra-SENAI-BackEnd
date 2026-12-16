@@ -23,7 +23,6 @@
   <ItemGroup>
     <Folder Include="Controllers\A_SistemaUsuarios\" />
     <Folder Include="Controllers\B_GestaoResiduos\" />
-    <Folder Include="Controllers\D_Negociacoes\" />
     <Folder Include="DTOs\A_SistemaUsuarios\" />
     <Folder Include="DTOs\B_GestaoResiduos\" />
     <Folder Include="DTOs\D_Negociacoes\" />
