@@ -153,6 +153,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UsuarioService>();
 
 var app = builder.Build();
 

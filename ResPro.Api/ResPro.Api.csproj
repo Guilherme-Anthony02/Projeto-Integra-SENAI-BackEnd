@@ -7,6 +7,9 @@
     <UserSecretsId>ResPro-Api-Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="DTOs\A_SistemaUsuarios\UsuarioPermissao.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.28" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.31" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.31">
