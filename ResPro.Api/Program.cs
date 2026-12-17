@@ -63,6 +63,17 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "Conexão MySQL não configurada.");
 
+var conexaoTeste =
+new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
+
+Console.WriteLine("===== TESTE DE CONEXÃO =====");
+Console.WriteLine($"Servidor: {conexaoTeste.Server}");
+Console.WriteLine($"Porta: {conexaoTeste.Port}");
+Console.WriteLine($"Banco: {conexaoTeste.Database}");
+Console.WriteLine($"Usuário: {conexaoTeste.UserID}");
+Console.WriteLine($"Senha vazia: {string.IsNullOrEmpty(conexaoTeste.Password)}");
+Console.WriteLine("============================");
+
 builder.Services.AddDbContext<ResiControlContext>(options =>
     options.UseMySql(
         connectionString,
