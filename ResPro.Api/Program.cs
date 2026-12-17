@@ -4,18 +4,23 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ResPro.Api.Data;
 using ResPro.Api.Services.A_SistemaUsuarios;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ==========================================
 // CONFIGURAÇÃO DOS CONTROLLERS
+// ==========================================
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler =
         ReferenceHandler.IgnoreCycles);
 
+// ==========================================
 // CONFIGURAÇÃO DO SWAGGER
+// ==========================================
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -27,7 +32,6 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1"
     });
 
-    // Autenticação JWT no Swagger.
     options.AddSecurityDefinition("Bearer",
         new OpenApiSecurityScheme
         {
@@ -56,23 +60,14 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
+// ==========================================
 // CONEXÃO COM O BANCO DE DADOS MYSQL
+// ==========================================
 
 var connectionString = builder.Configuration
     .GetConnectionString("ResiControl")
     ?? throw new InvalidOperationException(
         "Conexão MySQL não configurada.");
-
-var conexaoTeste =
-new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
-
-Console.WriteLine("===== TESTE DE CONEXÃO =====");
-Console.WriteLine($"Servidor: {conexaoTeste.Server}");
-Console.WriteLine($"Porta: {conexaoTeste.Port}");
-Console.WriteLine($"Banco: {conexaoTeste.Database}");
-Console.WriteLine($"Usuário: {conexaoTeste.UserID}");
-Console.WriteLine($"Senha vazia: {string.IsNullOrEmpty(conexaoTeste.Password)}");
-Console.WriteLine("============================");
 
 builder.Services.AddDbContext<ResiControlContext>(options =>
     options.UseMySql(
@@ -80,7 +75,9 @@ builder.Services.AddDbContext<ResiControlContext>(options =>
         ServerVersion.AutoDetect(connectionString)
     ));
 
+// ==========================================
 // CONFIGURAÇÃO DO JWT
+// ==========================================
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 
@@ -115,6 +112,10 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
         "A chave JWT deve possuir pelo menos 32 bytes.");
 }
 
+// ==========================================
+// AUTENTICAÇÃO JWT
+// ==========================================
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme =
@@ -141,13 +142,213 @@ builder.Services.AddAuthentication(options =>
 
             ClockSkew = TimeSpan.Zero
         };
+
+    // ==========================================
+    // VALIDAÇÃO DA SITUAÇÃO ATUAL DO USUÁRIO
+    // ==========================================
+
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var principal = context.Principal;
+
+            if (principal == null)
+            {
+                context.Fail("Usuário não autenticado.");
+                return;
+            }
+
+            // Identificar o usuário pelo token JWT.
+
+            var idUsuarioClaim = principal.FindFirst(
+                ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(
+                    idUsuarioClaim,
+                    out int idUsuario) ||
+                idUsuario <= 0)
+            {
+                context.Fail("Identificação de usuário inválida.");
+                return;
+            }
+
+            // Obter o contexto do banco de dados.
+
+            var dbContext = context.HttpContext
+                .RequestServices
+                .GetRequiredService<ResiControlContext>();
+
+            // Consultar a situação atual do usuário.
+
+            var usuario = await dbContext.Usuarios
+                .AsNoTracking()
+                .Where(u => u.IdUsuario == idUsuario)
+                .Select(u => new
+                {
+                    u.IdUsuario,
+                    u.IdEmpresa,
+                    u.Cargo,
+                    u.Ativo,
+                    u.PodeAnunciar,
+
+                    EmpresaAtiva = u.Empresa.Ativo,
+                    SituacaoEmpresa = u.Empresa.Situacao
+                })
+                .FirstOrDefaultAsync(
+                    context.HttpContext.RequestAborted);
+
+            // Verificar se o usuário ainda existe.
+
+            if (usuario == null)
+            {
+                context.Fail("Usuário não encontrado.");
+                return;
+            }
+
+            // Verificar se o usuário está ativo.
+
+            if (usuario.Ativo != true)
+            {
+                context.Fail("Usuário desativado.");
+                return;
+            }
+
+            // Verificar se o perfil de acesso é válido.
+
+            if (usuario.Cargo != "ADMINISTRADOR" &&
+                usuario.Cargo != "GESTOR" &&
+                usuario.Cargo != "OPERADOR")
+            {
+                context.Fail("Perfil de acesso inválido.");
+                return;
+            }
+
+            // Verificar se o cargo foi alterado
+            // desde a emissão do token.
+
+            var cargoToken = principal.FindFirst(
+                ClaimTypes.Role)?.Value;
+
+            if (cargoToken != usuario.Cargo)
+            {
+                context.Fail(
+                    "Perfil de acesso alterado. Realize um novo login.");
+
+                return;
+            }
+
+            // Verificar o vínculo com a empresa.
+
+            var idEmpresaClaim = principal.FindFirst(
+                "idEmpresa")?.Value;
+
+            if (!int.TryParse(
+                    idEmpresaClaim,
+                    out int idEmpresaToken) ||
+                idEmpresaToken != usuario.IdEmpresa)
+            {
+                context.Fail(
+                    "Vínculo empresarial inválido ou alterado.");
+
+                return;
+            }
+
+            // ==========================================
+            // VALIDAÇÃO DA EMPRESA
+            // ==========================================
+
+            // Administradores não dependem da aprovação
+            // da empresa para acessar o painel administrativo.
+
+            if (usuario.Cargo != "ADMINISTRADOR")
+            {
+                if (usuario.SituacaoEmpresa != "APROVADA")
+                {
+                    context.Fail(
+                        "A empresa não está aprovada.");
+
+                    return;
+                }
+
+                if (usuario.EmpresaAtiva != true)
+                {
+                    context.Fail(
+                        "A empresa está suspensa ou inativa.");
+
+                    return;
+                }
+            }
+
+            // ==========================================
+            // ATUALIZAR PERMISSÃO DE ANÚNCIOS
+            // ==========================================
+
+            bool podeAnunciar =
+                usuario.Cargo == "GESTOR" ||
+                (
+                    usuario.Cargo == "OPERADOR" &&
+                    usuario.PodeAnunciar
+                );
+
+            if (principal.Identity is ClaimsIdentity identity)
+            {
+                // Remover a permissão antiga do token.
+
+                var permissoesAntigas = identity
+                    .FindAll("podeAnunciar")
+                    .ToList();
+
+                foreach (var permissao in permissoesAntigas)
+                {
+                    identity.RemoveClaim(permissao);
+                }
+
+                // Adicionar a permissão atual do banco.
+
+                identity.AddClaim(
+                    new Claim(
+                        "podeAnunciar",
+                        podeAnunciar ? "true" : "false"
+                    )
+                );
+            }
+            else
+            {
+                context.Fail("Identidade de usuário inválida.");
+                return;
+            }
+        }
+    };
 });
 
+// ==========================================
 // CONFIGURAÇÃO DA AUTORIZAÇÃO
+// ==========================================
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    // Política de autorização para publicação de anúncios.
 
+    options.AddPolicy("PodeAnunciar", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireRole(
+            "GESTOR",
+            "OPERADOR"
+        );
+
+        policy.RequireClaim(
+            "podeAnunciar",
+            "true"
+        );
+    });
+});
+
+// ==========================================
 // CONFIGURAÇÃO DO CORS
+// ==========================================
 
 builder.Services.AddCors(options =>
 {
@@ -160,7 +361,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// ==========================================
 // SERVICES DA PESSOA A
+// ==========================================
 
 builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
@@ -168,7 +371,9 @@ builder.Services.AddScoped<UsuarioService>();
 
 var app = builder.Build();
 
+// ==========================================
 // CONFIGURAÇÃO DO SWAGGER
+// ==========================================
 
 if (app.Environment.IsDevelopment())
 {
@@ -182,7 +387,9 @@ app.UseRouting();
 
 app.UseCors("Angular");
 
+// ==========================================
 // AUTENTICAÇÃO E AUTORIZAÇÃO
+// ==========================================
 
 app.UseAuthentication();
 
