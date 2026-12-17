@@ -2,6 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using ResPro.Api.Data;
 using System.Text.Json.Serialization;
 
+using ResPro.Api.Services.C_Marketplace;
+using ResPro.Api.Services.Imagens;
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Registra os controllers e evita ciclos nos relacionamentos.
@@ -31,6 +35,11 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials()));
+
+// Serviços do Marketplace.
+builder.Services.AddScoped<IAnuncioService, AnuncioService>();
+builder.Services.AddScoped<IImagemService, ImagemService>();
+builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceNaoConfigurado>();
 
 var app = builder.Build();
 
