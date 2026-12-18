@@ -1,13 +1,14 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using ResPro.Api.Constantes;
 using ResPro.Api.DTOs.A_SistemaUsuarios;
 using ResPro.Api.Services.A_SistemaUsuarios;
 
 namespace ResPro.Api.Controllers.A_SistemaUsuarios;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route(RotasApi.Empresas)]
 [Authorize(Roles = "ADMINISTRADOR")]
 public class SolicitacaoCadastroController : ControllerBase
 {

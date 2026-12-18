@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using System.Security.Claims;
 
+using ResPro.Api.Constantes;
 using ResPro.Api.DTOs.A_SistemaUsuarios;
 using ResPro.Api.Services.A_SistemaUsuarios;
 
 namespace ResPro.Api.Controllers.A_SistemaUsuarios;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route(RotasApi.Usuarios)]
 [Authorize(Roles = "GESTOR")]
 public class UsuarioController : ControllerBase
 {
