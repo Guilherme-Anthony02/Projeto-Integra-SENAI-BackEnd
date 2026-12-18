@@ -2,17 +2,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+
 using ResPro.Api.Data;
 using ResPro.Api.Services.A_SistemaUsuarios;
+using ResPro.Api.Services.B_GestaoResiduos;
+using ResPro.Api.Services.C_Marketplace;
+using ResPro.Api.Services.D_Negociacoes;
+using ResPro.Api.Services.Imagens;
+
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
-
-using ResPro.Api.Services.C_Marketplace;
-using ResPro.Api.Services.Imagens;
-
-using ResPro.Api.Services.B_GestaoResiduos;
-using ResPro.Api.Services.D_Negociacoes;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -368,26 +368,54 @@ builder.Services.AddCors(options =>
 });
 
 // ==========================================
-// SERVICES DA PESSOA A
+// CONFIGURAÇÃO DOS SERVICES
 // ==========================================
+
+// ------------------------------------------
+// MÓDULO A - SISTEMA E USUÁRIOS
+// ------------------------------------------
 
 builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
 
-// Serviços do Marketplace.
+
+// ------------------------------------------
+// MÓDULO B - GESTÃO DE RESÍDUOS
+// ------------------------------------------
+
+builder.Services.AddScoped<IResiduoService, ResiduoService>();
+builder.Services.AddScoped<ILocalArmazenamentoService, LocalArmazenamentoService>();
+builder.Services.AddScoped<ILoteService, LoteService>();
+
+
+// ------------------------------------------
+// MÓDULO C - MARKETPLACE
+// ------------------------------------------
+
 builder.Services.AddScoped<IAnuncioService, AnuncioService>();
+
+// Serviço responsável pelas imagens dos anúncios.
 builder.Services.AddScoped<IImagemService, ImagemService>();
+
+// Identificação provisória do usuário do Marketplace.
 builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceNaoConfigurado>();
 
-// Serviços de Gestão de Resíduos.
-builder.Services.AddScoped<IResiduoService, ResiduoService>();
+// Configurações de armazenamento das imagens.
+builder.Services.Configure<ImagensOptions>(
+    builder.Configuration.GetSection("Imagens"));
+
+
+// ------------------------------------------
+// MÓDULO D - NEGOCIAÇÕES
+// ------------------------------------------
+
+builder.Services.AddScoped<NegociacoesService>();
+builder.Services.AddScoped<DestinacoesService>();
+builder.Services.AddScoped<ItensNegociacaoService>();
+builder.Services.AddScoped<MensagensService>();
 
 var app = builder.Build();
-
-// ==========================================
-// CONFIGURAÇÃO DO SWAGGER
-// ==========================================
 
 if (app.Environment.IsDevelopment())
 {
@@ -396,19 +424,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseRouting();
-
 app.UseCors("Angular");
-
-// ==========================================
-// AUTENTICAÇÃO E AUTORIZAÇÃO
-// ==========================================
-
 app.UseAuthentication();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
