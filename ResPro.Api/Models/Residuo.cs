@@ -9,6 +9,7 @@ public partial class Residuo
     public string Descricao { get; set; } = null!;
     public string Classificacao { get; set; } = null!;
     public string UnidadeMedida { get; set; } = null!;
+    public string? ImagemUrl { get; set; }
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
 

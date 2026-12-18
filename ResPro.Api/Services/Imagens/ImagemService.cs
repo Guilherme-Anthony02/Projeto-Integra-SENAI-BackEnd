@@ -41,10 +41,34 @@ public sealed class ImagemService : IImagemService
         return $"uploads/{nome}";
     }
 
+    public Task RemoverAsync(string caminho)
+    {
+        var caminhoFisico = ObterCaminhoFisico(caminho);
+        if (caminhoFisico is null)
+            throw new InvalidOperationException("O caminho da imagem está fora da pasta de uploads.");
+
+        if (File.Exists(caminhoFisico))
+            File.Delete(caminhoFisico);
+
+        return Task.CompletedTask;
+    }
+
     public string? UrlPublica(string? caminho)
     {
         if (string.IsNullOrWhiteSpace(caminho)) return null;
         if (caminho.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || caminho.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return caminho;
         return "/api/imagens/" + caminho.TrimStart('/');
+    }
+
+    private string? ObterCaminhoFisico(string caminho)
+    {
+        var raiz = Path.GetFullPath(PastaRaiz)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var caminhoFisico = Path.GetFullPath(Path.Combine(raiz, caminho));
+
+        return caminhoFisico.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)
+            ? caminhoFisico
+            : null;
     }
 }
