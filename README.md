@@ -90,16 +90,6 @@ Identificação e correção de inconsistências na estrutura compartilhada do s
 - **Services:** responsáveis pelas regras de negócio do sistema.
 - **Properties:** configurações
 
-## Atualização do banco de dados
-
-Para bancos já criados, execute uma vez `Banco_Dados/AtualizarImagemResiduo.sql` e `Banco_Dados/PermitirAdministradorGlobal.sql` no schema usado pela conexão `ResiControl`. Bancos novos devem ser criados com a versão atualizada de `Banco_Dados/CriarBanco.sql`.
-
-### Administrador global local
-
-O administrador global não precisa estar associado a uma empresa. Para criá-lo, aplique `Banco_Dados/PermitirAdministradorGlobal.sql` e configure os valores `BootstrapAdmin:Email`, `BootstrapAdmin:Password`, `BootstrapAdmin:Name`, `BootstrapAdmin:Cpf` e `BootstrapAdmin:Phone` usando **Manage User Secrets** no Visual Studio. O bootstrap cria a conta somente se o e-mail ainda não existir; não redefine a senha de uma conta existente. Os dados devem ficar em User Secrets ou em variáveis de ambiente, nunca em `appsettings.json` versionado.
-
-A senha deve ter de 8 a 128 caracteres, incluindo maiúscula, minúscula, número e símbolo. O usuário é criado como `ADMINISTRADOR` com senha armazenada em hash.
-
 ## Integração local com o Angular
 
 A API deve ser iniciada pelo perfil HTTPS em `https://localhost:7077`. O servidor Angular encaminha `/api` para esse endereço por meio do proxy de desenvolvimento.
