@@ -14,9 +14,6 @@ public partial class Usuario
     public bool? Ativo { get; set; }
     public bool PodeAnunciar { get; set; } = false;
 
-    // Permissão individual para publicar anúncios
-    public bool PodeAnunciar { get; set; } = false;
-
     public virtual Empresa Empresa { get; set; } = null!;
 
     public virtual ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();
