@@ -8,6 +8,12 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 
+using ResPro.Api.Services.C_Marketplace;
+using ResPro.Api.Services.Imagens;
+
+using ResPro.Api.Services.B_GestaoResiduos;
+using ResPro.Api.Services.D_Negociacoes;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ==========================================
@@ -368,6 +374,14 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
+
+// Serviços do Marketplace.
+builder.Services.AddScoped<IAnuncioService, AnuncioService>();
+builder.Services.AddScoped<IImagemService, ImagemService>();
+builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceNaoConfigurado>();
+
+// Serviços de Gestão de Resíduos.
+builder.Services.AddScoped<IResiduoService, ResiduoService>();
 
 var app = builder.Build();
 

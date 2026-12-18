@@ -16,6 +16,7 @@ public partial class Empresa
     public string Estado { get; set; } = null!;
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
+    public string Situacao { get; set; } = "PENDENTE";
 
     // Situação da solicitação da empresa
     public string Situacao { get; set; } = "PENDENTE";
