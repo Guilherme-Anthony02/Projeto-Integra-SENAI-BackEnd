@@ -277,6 +277,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Descricao).HasMaxLength(255).HasColumnName("descricao");
             entity.Property(e => e.Classificacao).HasColumnType("enum('PERIGOSO','NAO_PERIGOSO','NAO_CLASSIFICADO')").HasColumnName("classificacao");
             entity.Property(e => e.UnidadeMedida).HasColumnType("enum('kg','t','L','m3','unidade')").HasColumnName("unidade_medida");
+            entity.Property(e => e.ImagemUrl).HasMaxLength(500).HasColumnName("imagem_url");
             entity.Property(e => e.DataCadastro).HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
 
@@ -314,6 +315,7 @@ public partial class ResiControlContext : DbContext
 
             entity.HasOne(d => d.Empresa).WithMany(p => p.Usuarios)
                 .HasForeignKey(d => d.IdEmpresa)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("usuarios_ibfk_1");
         });

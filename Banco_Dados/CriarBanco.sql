@@ -51,7 +51,7 @@ COLLATE = utf8mb4_unicode_ci;
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `gestao_residuos_modelo`.`usuarios` (
   `id_usuario` INT NOT NULL AUTO_INCREMENT,
-  `id_empresa` INT NOT NULL,
+  `id_empresa` INT NULL,
   `nome` VARCHAR(150) NOT NULL,
   `cpf` CHAR(11) NOT NULL,
   `email` VARCHAR(150) NOT NULL,
@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS `gestao_residuos_modelo`.`residuos` (
   `descricao` VARCHAR(255) NOT NULL,
   `classificacao` ENUM('PERIGOSO', 'NAO_PERIGOSO', 'NAO_CLASSIFICADO') NOT NULL,
   `unidade_medida` ENUM('kg', 't', 'L', 'm3', 'unidade') NOT NULL,
+  `imagem_url` VARCHAR(500) NULL,
   `data_cadastro` DATETIME NOT NULL,
   `ativo` TINYINT(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_residuo`),
