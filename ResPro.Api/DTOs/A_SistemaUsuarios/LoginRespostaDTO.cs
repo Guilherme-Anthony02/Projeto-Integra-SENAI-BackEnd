@@ -8,7 +8,7 @@ public class LoginRespostaDTO
 
     public int IdUsuario { get; set; }
 
-    public int IdEmpresa { get; set; }
+    public int? IdEmpresa { get; set; }
 
     public string Nome { get; set; } = null!;
 

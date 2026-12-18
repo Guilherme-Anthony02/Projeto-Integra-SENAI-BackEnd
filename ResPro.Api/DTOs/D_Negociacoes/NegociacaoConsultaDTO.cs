@@ -10,6 +10,9 @@ public class NegociacaoConsultaDto
 
     public int IdEmpresaSolicitante { get; set; }
     public string NomeEmpresaSolicitante { get; set; } = null!;
+    public int IdEmpresaAnunciante { get; set; }
+    public string NomeEmpresaAnunciante { get; set; } = null!;
+    public string UnidadeMedida { get; set; } = null!;
 
     public decimal QuantidadeSolicitada { get; set; }
     public decimal? ValorNegociado { get; set; }

@@ -9,5 +9,7 @@ public class NovaDestinacaoDto
 
     public string TipoDestinacao { get; set; } = null!;
 
+    public DateTime? DataDestinacao { get; set; }
+
     public List<int> IdsNegociacoes { get; set; } = new();
 }

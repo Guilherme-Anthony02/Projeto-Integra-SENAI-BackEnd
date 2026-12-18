@@ -65,6 +65,7 @@ public class LoteRespostaDto
     public decimal QuantidadeInicial { get; set; }
     public DateOnly DataGeracao { get; set; }
     public string StatusReaproveitamento { get; set; } = null!;
+    public decimal QuantidadeLivre { get; set; }
 
     // Indicam se o lote já foi usado em anúncios (módulo C) ou negociações (módulo D).
     public bool PossuiAnuncios { get; set; }
