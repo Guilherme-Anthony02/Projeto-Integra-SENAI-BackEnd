@@ -40,7 +40,8 @@ public class UsuarioService
             throw new UnauthorizedAccessException(
                 "Seu usuário está desativado.");
 
-        if (gestor.Empresa == null ||
+        if (!gestor.IdEmpresa.HasValue ||
+            gestor.Empresa == null ||
             gestor.Empresa.Situacao != "APROVADA" ||
             gestor.Empresa.Ativo != true)
         {
@@ -60,7 +61,9 @@ public class UsuarioService
         return new UsuarioRespostaDTO
         {
             IdUsuario = usuario.IdUsuario,
-            IdEmpresa = usuario.IdEmpresa,
+            IdEmpresa = usuario.IdEmpresa
+                ?? throw new InvalidOperationException(
+                    "Funcionário sem empresa vinculada."),
             Nome = usuario.Nome,
             Cpf = usuario.Cpf,
             Email = usuario.Email,
@@ -71,6 +74,11 @@ public class UsuarioService
             PodeAnunciar = usuario.PodeAnunciar
         };
     }
+
+    private static int ObterIdEmpresa(Usuario usuario) =>
+        usuario.IdEmpresa
+        ?? throw new InvalidOperationException(
+            "Usuário autenticado sem empresa vinculada.");
 
     // ==========================================
     // BUSCAR FUNCIONÁRIO DA EMPRESA
@@ -101,17 +109,18 @@ public class UsuarioService
         int idGestor)
     {
         var gestor = await ValidarGestorAsync(idGestor);
+        var idEmpresa = ObterIdEmpresa(gestor);
 
         var funcionarios = await _context.Usuarios
             .AsNoTracking()
             .Where(u =>
-                u.IdEmpresa == gestor.IdEmpresa &&
+                u.IdEmpresa == idEmpresa &&
                 u.Cargo == "OPERADOR")
             .OrderBy(u => u.Nome)
             .Select(u => new UsuarioRespostaDTO
             {
                 IdUsuario = u.IdUsuario,
-                IdEmpresa = u.IdEmpresa,
+                IdEmpresa = u.IdEmpresa!.Value,
                 Nome = u.Nome,
                 Cpf = u.Cpf,
                 Email = u.Email,
@@ -137,7 +146,7 @@ public class UsuarioService
         var gestor = await ValidarGestorAsync(idGestor);
 
         var funcionario = await BuscarFuncionarioAsync(
-            gestor.IdEmpresa,
+            ObterIdEmpresa(gestor),
             idUsuario);
 
         return ConverterDTO(funcionario);
@@ -208,7 +217,7 @@ public class UsuarioService
         var gestor = await ValidarGestorAsync(idGestor);
 
         var funcionario = await BuscarFuncionarioAsync(
-            gestor.IdEmpresa,
+            ObterIdEmpresa(gestor),
             idUsuario);
 
         string cpf = dados.Cpf.Trim();
@@ -257,7 +266,7 @@ public class UsuarioService
         var gestor = await ValidarGestorAsync(idGestor);
 
         var funcionario = await BuscarFuncionarioAsync(
-            gestor.IdEmpresa,
+            ObterIdEmpresa(gestor),
             idUsuario);
 
         if (!dados.PodeAnunciar.HasValue)
@@ -283,7 +292,7 @@ public class UsuarioService
         var gestor = await ValidarGestorAsync(idGestor);
 
         var funcionario = await BuscarFuncionarioAsync(
-            gestor.IdEmpresa,
+            ObterIdEmpresa(gestor),
             idUsuario);
 
         if (!dados.Ativo.HasValue)

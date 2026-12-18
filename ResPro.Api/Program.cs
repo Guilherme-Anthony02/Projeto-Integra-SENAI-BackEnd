@@ -23,6 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler =
         ReferenceHandler.IgnoreCycles);
+builder.Services.AddHttpContextAccessor();
 
 // ==========================================
 // CONFIGURAÇÃO DO SWAGGER
@@ -198,8 +199,11 @@ builder.Services.AddAuthentication(options =>
                     u.Ativo,
                     u.PodeAnunciar,
 
-                    EmpresaAtiva = u.Empresa.Ativo,
-                    SituacaoEmpresa = u.Empresa.Situacao
+                    EmpresaAtiva = u.Empresa != null &&
+                        u.Empresa.Ativo == true,
+                    SituacaoEmpresa = u.Empresa == null
+                        ? null
+                        : u.Empresa.Situacao
                 })
                 .FirstOrDefaultAsync(
                     context.HttpContext.RequestAborted);
@@ -249,10 +253,16 @@ builder.Services.AddAuthentication(options =>
             var idEmpresaClaim = principal.FindFirst(
                 "idEmpresa")?.Value;
 
-            if (!int.TryParse(
-                    idEmpresaClaim,
-                    out int idEmpresaToken) ||
-                idEmpresaToken != usuario.IdEmpresa)
+            bool vinculoEmpresaInvalido =
+                usuario.IdEmpresa.HasValue
+                    ? !int.TryParse(
+                        idEmpresaClaim,
+                        out int idEmpresaToken) ||
+                      idEmpresaToken != usuario.IdEmpresa.Value
+                    : usuario.Cargo != "ADMINISTRADOR" ||
+                      idEmpresaClaim != null;
+
+            if (vinculoEmpresaInvalido)
             {
                 context.Fail(
                     "Vínculo empresarial inválido ou alterado.");
@@ -378,6 +388,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<AdministradorGlobalBootstrapper>();
 
 
 // ------------------------------------------
@@ -399,7 +410,7 @@ builder.Services.AddScoped<IAnuncioService, AnuncioService>();
 builder.Services.AddScoped<IImagemService, ImagemService>();
 
 // Identificação provisória do usuário do Marketplace.
-builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceNaoConfigurado>();
+builder.Services.AddScoped<IUsuarioMarketplace, UsuarioMarketplaceAutenticado>();
 
 // Configurações de armazenamento das imagens.
 builder.Services.Configure<ImagensOptions>(
@@ -416,6 +427,15 @@ builder.Services.AddScoped<ItensNegociacaoService>();
 builder.Services.AddScoped<MensagensService>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var bootstrapper = scope.ServiceProvider
+        .GetRequiredService<AdministradorGlobalBootstrapper>();
+
+    await bootstrapper.CriarSeConfiguradoAsync(
+        builder.Configuration);
+}
 
 if (app.Environment.IsDevelopment())
 {

@@ -176,7 +176,7 @@ public class AuthService
             (usuario.Cargo == "OPERADOR" &&
              usuario.PodeAnunciar);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(
                 ClaimTypes.NameIdentifier,
@@ -195,10 +195,6 @@ public class AuthService
                 usuario.Cargo),
 
             new Claim(
-                "idEmpresa",
-                usuario.IdEmpresa.ToString()),
-
-            new Claim(
                 "podeAnunciar",
                 podeAnunciar.ToString().ToLowerInvariant()),
 
@@ -206,6 +202,13 @@ public class AuthService
                 JwtRegisteredClaimNames.Jti,
                 Guid.NewGuid().ToString())
         };
+
+        if (usuario.IdEmpresa.HasValue)
+        {
+            claims.Add(new Claim(
+                "idEmpresa",
+                usuario.IdEmpresa.Value.ToString()));
+        }
 
         var chaveSeguranca = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(chave));
