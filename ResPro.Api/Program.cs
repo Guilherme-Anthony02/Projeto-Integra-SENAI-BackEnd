@@ -390,6 +390,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AdministradorGlobalBootstrapper>();
 builder.Services.AddScoped<GestorBootstrapper>();
+builder.Services.AddScoped<OperadorBootstrapper>();
 
 
 // ------------------------------------------
@@ -441,6 +442,12 @@ using (var scope = app.Services.CreateScope())
         .GetRequiredService<GestorBootstrapper>();
 
     await gestorBootstrapper.CriarSeConfiguradoAsync(
+        builder.Configuration);
+
+    var operadorBootstrapper = scope.ServiceProvider
+    .GetRequiredService<OperadorBootstrapper>();
+
+    await operadorBootstrapper.CriarSeConfiguradoAsync(
         builder.Configuration);
 }
 
