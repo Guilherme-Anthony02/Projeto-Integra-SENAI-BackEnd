@@ -132,7 +132,7 @@ public class DestinacoesController : ControllerBase
             IdEmpresaRemetente = dto.IdEmpresaRemetente,
             IdEmpresaDestinataria = dto.IdEmpresaDestinataria,
             TipoDestinacao = dto.TipoDestinacao,
-            DataDestinacao = DateTime.Now,
+            DataDestinacao = dto.DataDestinacao ?? DateTime.Now,
             Negociacoes = negociacoes
         };
 

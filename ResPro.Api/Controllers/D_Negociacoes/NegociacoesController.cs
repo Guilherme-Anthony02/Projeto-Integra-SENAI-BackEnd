@@ -34,6 +34,9 @@ public class NegociacoesController : ControllerBase
 
                 IdEmpresaSolicitante = n.IdEmpresaSolicitante,
                 NomeEmpresaSolicitante = n.EmpresaSolicitante.RazaoSocial,
+                IdEmpresaAnunciante = n.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa,
+                NomeEmpresaAnunciante = n.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.RazaoSocial,
+                UnidadeMedida = n.Anuncio.Lote.Residuo.UnidadeMedida,
 
                 QuantidadeSolicitada = n.QuantidadeSolicitada,
                 ValorNegociado = n.ValorNegociado,
@@ -64,6 +67,9 @@ public class NegociacoesController : ControllerBase
 
                 IdEmpresaSolicitante = n.IdEmpresaSolicitante,
                 NomeEmpresaSolicitante = n.EmpresaSolicitante.RazaoSocial,
+                IdEmpresaAnunciante = n.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.IdEmpresa,
+                NomeEmpresaAnunciante = n.Anuncio.Lote.Residuo.LocalArmazenamento.Empresa.RazaoSocial,
+                UnidadeMedida = n.Anuncio.Lote.Residuo.UnidadeMedida,
 
                 QuantidadeSolicitada = n.QuantidadeSolicitada,
                 ValorNegociado = n.ValorNegociado,
@@ -293,5 +299,46 @@ public class NegociacoesController : ControllerBase
             negociacao.Status,
             negociacao.DataConclusao
         });
+    }
+
+    [HttpPatch("{id:int}/pagamento")]
+    public async Task<IActionResult> AtualizarPagamento(
+        int id,
+        [FromBody] AtualizarPagamentoNegociacaoDto dto)
+    {
+        var negociacao = await _context.Negociacoes
+            .Include(n => n.Anuncio)
+                .ThenInclude(a => a.Lote)
+                    .ThenInclude(l => l.Residuo)
+                        .ThenInclude(r => r.LocalArmazenamento)
+                            .ThenInclude(l => l.Empresa)
+            .FirstOrDefaultAsync(n => n.IdNegociacao == id);
+
+        if (negociacao == null)
+            return NotFound("Negociação não encontrada.");
+
+        if (negociacao.Status != StatusNegociacao.Pendente &&
+            negociacao.Status != StatusNegociacao.Aceita)
+            return BadRequest("O pagamento só pode ser alterado enquanto a negociação estiver pendente ou aceita.");
+
+        var idEmpresaAnunciante = negociacao.Anuncio.Lote.Residuo
+            .LocalArmazenamento.Empresa.IdEmpresa;
+        if (dto.IdEmpresaResponsavel != idEmpresaAnunciante &&
+            dto.IdEmpresaResponsavel != negociacao.IdEmpresaSolicitante)
+            return Forbid();
+
+        if (dto.ValorNegociado is < 0 or > 99999999.99m)
+            return BadRequest("O valor negociado deve estar entre zero e 99.999.999,99.");
+
+        var formasPermitidas = new[] { "PIX", "BOLETO", "CRÉDITO", "DÉBITO" };
+        if (dto.FormaPagamento is not null &&
+            !formasPermitidas.Contains(dto.FormaPagamento))
+            return BadRequest("Forma de pagamento inválida.");
+
+        negociacao.ValorNegociado = dto.ValorNegociado;
+        negociacao.FormaPagamento = dto.FormaPagamento;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 }

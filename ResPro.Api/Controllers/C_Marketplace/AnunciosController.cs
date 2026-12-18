@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using ResPro.Api.Constantes;
 using ResPro.Api.DTOs.C_Marketplace;
 using ResPro.Api.Services.C_Marketplace;
@@ -13,12 +14,14 @@ public sealed class AnunciosController(IAnuncioService service) : ControllerBase
     public async Task<IActionResult> Listar(CancellationToken ct) => await Executar(() => service.ListarAsync(ct));
 
     [HttpGet("meus")]
+    [Authorize]
     public async Task<IActionResult> Meus(CancellationToken ct) => await Executar(() => service.MeusAsync(ct));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Buscar(int id, CancellationToken ct) => await Executar(() => service.BuscarAsync(id, ct));
 
     [HttpPost]
+    [Authorize]
     public async Task<IActionResult> Publicar(NovoAnuncioDto dto, CancellationToken ct)
     {
         try { var criado = await service.PublicarAsync(dto, ct); return CreatedAtAction(nameof(Buscar), new { id = criado.IdAnuncio }, criado); }
@@ -28,6 +31,7 @@ public sealed class AnunciosController(IAnuncioService service) : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize]
     public async Task<IActionResult> AlterarStatus(int id, AlterarStatusDto dto, CancellationToken ct)
     {
         try { await service.AlterarStatusAsync(id, dto.Status, ct); return NoContent(); }
