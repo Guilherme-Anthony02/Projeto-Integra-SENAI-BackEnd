@@ -389,6 +389,7 @@ builder.Services.AddScoped<SolicitacaoCadastroService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AdministradorGlobalBootstrapper>();
+builder.Services.AddScoped<GestorBootstrapper>();
 
 
 // ------------------------------------------
@@ -430,10 +431,16 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var bootstrapper = scope.ServiceProvider
+    var adminBootstrapper = scope.ServiceProvider
         .GetRequiredService<AdministradorGlobalBootstrapper>();
 
-    await bootstrapper.CriarSeConfiguradoAsync(
+    await adminBootstrapper.CriarSeConfiguradoAsync(
+        builder.Configuration);
+
+    var gestorBootstrapper = scope.ServiceProvider
+        .GetRequiredService<GestorBootstrapper>();
+
+    await gestorBootstrapper.CriarSeConfiguradoAsync(
         builder.Configuration);
 }
 
