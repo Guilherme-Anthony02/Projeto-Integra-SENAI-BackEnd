@@ -67,7 +67,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
 
     public async Task<IReadOnlyList<AnuncioDetalhadoDto>> MeusAsync(CancellationToken ct)
     {
-        ExigirGestor();
+        ExigirPermissaoDeAnuncio();
         var anuncios = await ProjetarDetalhes(db.Anuncios.AsNoTracking()
             .Where(a => a.Lote.Residuo.LocalArmazenamento.IdEmpresa == usuario.IdEmpresa)
             .OrderByDescending(a => a.DataPublicacao)).ToListAsync(ct);
@@ -76,7 +76,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
 
     public async Task<AnuncioDetalhadoDto> PublicarAsync(NovoAnuncioDto dto, CancellationToken ct)
     {
-        ExigirGestor();
+        ExigirPermissaoDeAnuncio();
         if (!new[] { ModalidadesAnuncio.Venda, ModalidadesAnuncio.Doacao, ModalidadesAnuncio.Troca }.Contains(dto.Modalidade))
             throw new MarketplaceRegraDeNegocioException("Modalidade inválida.");
         if (dto.Modalidade == ModalidadesAnuncio.Venda && dto.Preco <= 0)
@@ -120,7 +120,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
 
     public async Task AlterarStatusAsync(int id, string status, CancellationToken ct)
     {
-        ExigirGestor();
+        ExigirPermissaoDeAnuncio();
         if (!new[] { StatusAnuncio.Ativo, StatusAnuncio.Pausado, StatusAnuncio.Encerrado }.Contains(status))
             throw new MarketplaceRegraDeNegocioException("Status inválido.");
         var resultado = await db.Anuncios
@@ -152,8 +152,9 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         return lote.QuantidadeInicial - emAnuncioAberto - consumidoEmEncerrados;
     }
 
-    private void ExigirGestor()
+    private void ExigirPermissaoDeAnuncio()
     {
-        if (usuario.Cargo != Cargos.Gestor) throw new MarketplaceAcessoNegadoException("Apenas gestores podem realizar esta ação.");
+        if (!usuario.PodeAnunciar)
+            throw new MarketplaceAcessoNegadoException("Seu usuário não tem permissão para gerenciar anúncios.");
     }
 }
