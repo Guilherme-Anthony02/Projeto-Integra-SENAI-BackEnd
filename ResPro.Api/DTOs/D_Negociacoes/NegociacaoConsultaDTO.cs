@@ -1,5 +1,4 @@
-﻿
-namespace ResPro.Api.DTOs.D_Negociacoes;
+﻿namespace ResPro.Api.DTOs.D_Negociacoes;
 
 // Dados de uma negociação para consulta.
 public class NegociacaoConsultaDto
@@ -22,4 +21,6 @@ public class NegociacaoConsultaDto
 
     public DateTime DataSolicitacao { get; set; }
     public DateTime? DataConclusao { get; set; }
+    public bool ConfirmacaoAnunciante { get; set; }
+    public bool ConfirmacaoSolicitante { get; set; }
 }

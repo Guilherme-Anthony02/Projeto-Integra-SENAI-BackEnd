@@ -12,7 +12,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
     private sealed record AnuncioBase(int IdAnuncio, int IdLote, string Titulo, string Descricao,
         decimal QuantidadeOfertada, decimal Preco, DateTime DataPublicacao, DateOnly? DataExpiracao,
         string Status, string Modalidade, EmpresaAnuncioDto Empresa, ResiduoAnuncioDto Residuo,
-        LoteAnuncioDto Lote, decimal QuantidadeDisponivel);
+        LoteAnuncioDto Lote, decimal QuantidadeDisponivel, string? ImagemResiduo);
 
     private static IQueryable<AnuncioBase> ProjetarDetalhes(IQueryable<Anuncio> consulta) => consulta.Select(a => new AnuncioBase(
         a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao, a.QuantidadeOfertada, a.Preco,
@@ -25,7 +25,8 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         new LoteAnuncioDto(a.Lote.IdLote),
         a.QuantidadeOfertada - (a.Negociacoes.Where(n => n.Status == StatusNegociacao.Pendente
                 || n.Status == StatusNegociacao.Aceita || n.Status == StatusNegociacao.Concluida)
-            .Sum(n => (decimal?)n.QuantidadeSolicitada) ?? 0)));
+            .Sum(n => (decimal?)n.QuantidadeSolicitada) ?? 0),
+        a.Lote.Residuo.ImagemUrl));
 
     private async Task<List<AnuncioDetalhadoDto>> MapearAsync(List<AnuncioBase> anuncios, CancellationToken ct)
     {
@@ -38,7 +39,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         var primeira = fotos.GroupBy(f => f.IdAnuncio).ToDictionary(g => g.Key, g => g.First().UrlImagem);
         return anuncios.Select(a => new AnuncioDetalhadoDto(a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao,
             a.QuantidadeOfertada, a.Preco, a.DataPublicacao, a.DataExpiracao, a.Status, a.Modalidade,
-            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(primeira.GetValueOrDefault(a.IdAnuncio)), a.QuantidadeDisponivel)).ToList();
+            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(primeira.GetValueOrDefault(a.IdAnuncio) ?? a.ImagemResiduo), a.QuantidadeDisponivel)).ToList();
     }
 
     private string? ObterImagemUrl(string? caminho) => imagens.UrlPublica(caminho);

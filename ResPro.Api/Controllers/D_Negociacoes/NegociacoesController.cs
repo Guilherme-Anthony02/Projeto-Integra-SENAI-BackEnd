@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using ResPro.Api.Constantes;
@@ -45,7 +44,9 @@ public class NegociacoesController : ControllerBase
                 Status = n.Status,
 
                 DataSolicitacao = n.DataSolicitacao,
-                DataConclusao = n.DataConclusao
+                DataConclusao = n.DataConclusao,
+                ConfirmacaoAnunciante = n.ConfirmacaoAnunciante,
+                ConfirmacaoSolicitante = n.ConfirmacaoSolicitante
             })
             .ToListAsync();
 
@@ -78,7 +79,9 @@ public class NegociacoesController : ControllerBase
                 Status = n.Status,
 
                 DataSolicitacao = n.DataSolicitacao,
-                DataConclusao = n.DataConclusao
+                DataConclusao = n.DataConclusao,
+                ConfirmacaoAnunciante = n.ConfirmacaoAnunciante,
+                ConfirmacaoSolicitante = n.ConfirmacaoSolicitante
             })
             .FirstOrDefaultAsync();
 
@@ -284,17 +287,30 @@ public class NegociacoesController : ControllerBase
         var idEmpresaAnunciante = negociacao.Anuncio.Lote.Residuo
             .LocalArmazenamento.Empresa.IdEmpresa;
 
-        if (dto.IdEmpresaResponsavel != idEmpresaAnunciante)
+        // A empresa vem do login, para uma não confirmar em nome da outra.
+        if (User.FindFirst("idEmpresa")?.Value != dto.IdEmpresaResponsavel.ToString())
             return Forbid();
 
-        negociacao.Status = StatusNegociacao.Concluida;
-        negociacao.DataConclusao = DateTime.Now;
+        if (dto.IdEmpresaResponsavel == idEmpresaAnunciante)
+            negociacao.ConfirmacaoAnunciante = true;
+        else if (dto.IdEmpresaResponsavel == negociacao.IdEmpresaSolicitante)
+            negociacao.ConfirmacaoSolicitante = true;
+        else
+            return Forbid();
+
+        if (negociacao.ConfirmacaoAnunciante && negociacao.ConfirmacaoSolicitante)
+        {
+            negociacao.Status = StatusNegociacao.Concluida;
+            negociacao.DataConclusao = DateTime.Now;
+        }
 
         await _context.SaveChangesAsync();
 
         return Ok(new
         {
-            mensagem = "Negociação concluída com sucesso.",
+            mensagem = negociacao.Status == StatusNegociacao.Concluida
+                ? "Negociação concluída com sucesso."
+                : "Confirmação registrada. Aguardando a outra empresa.",
             negociacao.IdNegociacao,
             negociacao.Status,
             negociacao.DataConclusao
@@ -334,6 +350,14 @@ public class NegociacoesController : ControllerBase
         if (dto.FormaPagamento is not null &&
             !formasPermitidas.Contains(dto.FormaPagamento))
             return BadRequest("Forma de pagamento inválida.");
+
+        // Se os termos mudarem, as duas empresas precisam confirmar de novo.
+        if (negociacao.ValorNegociado != dto.ValorNegociado ||
+            negociacao.FormaPagamento != dto.FormaPagamento)
+        {
+            negociacao.ConfirmacaoAnunciante = false;
+            negociacao.ConfirmacaoSolicitante = false;
+        }
 
         negociacao.ValorNegociado = dto.ValorNegociado;
         negociacao.FormaPagamento = dto.FormaPagamento;

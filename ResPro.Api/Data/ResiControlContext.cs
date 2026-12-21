@@ -248,6 +248,8 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.ValorNegociado).HasPrecision(10, 2).HasColumnName("valor_negociado");
             entity.Property(e => e.DataSolicitacao).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_solicitacao");
             entity.Property(e => e.DataConclusao).IsRequired(false).HasColumnType("datetime").HasColumnName("data_conclusao");
+            entity.Property(e => e.ConfirmacaoAnunciante).HasColumnName("confirmacao_anunciante");
+            entity.Property(e => e.ConfirmacaoSolicitante).HasColumnName("confirmacao_solicitante");
             entity.Property(e => e.FormaPagamento).HasColumnType("enum('PIX','BOLETO','CRÉDITO','DÉBITO')").HasColumnName("forma_pagamento");
             entity.Property(e => e.Status).HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','ACEITA','RECUSADA','CONCLUIDA','CANCELADA')").HasColumnName("status");
 
