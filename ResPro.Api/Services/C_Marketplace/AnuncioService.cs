@@ -12,7 +12,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
     private sealed record AnuncioBase(int IdAnuncio, int IdLote, string Titulo, string Descricao,
         decimal QuantidadeOfertada, decimal Preco, DateTime DataPublicacao, DateOnly? DataExpiracao,
         string Status, string Modalidade, EmpresaAnuncioDto Empresa, ResiduoAnuncioDto Residuo,
-        LoteAnuncioDto Lote, decimal QuantidadeDisponivel, string? ImagemResiduo);
+        LoteAnuncioDto Lote, decimal QuantidadeDisponivel);
 
     private static IQueryable<AnuncioBase> ProjetarDetalhes(IQueryable<Anuncio> consulta) => consulta.Select(a => new AnuncioBase(
         a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao, a.QuantidadeOfertada, a.Preco,
@@ -25,8 +25,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         new LoteAnuncioDto(a.Lote.IdLote),
         a.QuantidadeOfertada - (a.Negociacoes.Where(n => n.Status == StatusNegociacao.Pendente
                 || n.Status == StatusNegociacao.Aceita || n.Status == StatusNegociacao.Concluida)
-            .Sum(n => (decimal?)n.QuantidadeSolicitada) ?? 0),
-        a.Lote.Residuo.ImagemUrl));
+            .Sum(n => (decimal?)n.QuantidadeSolicitada) ?? 0)));
 
     private async Task<List<AnuncioDetalhadoDto>> MapearAsync(List<AnuncioBase> anuncios, CancellationToken ct)
     {
@@ -39,7 +38,7 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         var primeira = fotos.GroupBy(f => f.IdAnuncio).ToDictionary(g => g.Key, g => g.First().UrlImagem);
         return anuncios.Select(a => new AnuncioDetalhadoDto(a.IdAnuncio, a.IdLote, a.Titulo, a.Descricao,
             a.QuantidadeOfertada, a.Preco, a.DataPublicacao, a.DataExpiracao, a.Status, a.Modalidade,
-            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(primeira.GetValueOrDefault(a.IdAnuncio) ?? a.ImagemResiduo), a.QuantidadeDisponivel)).ToList();
+            a.Empresa, a.Residuo, a.Lote, ObterImagemUrl(primeira.GetValueOrDefault(a.IdAnuncio)), a.QuantidadeDisponivel)).ToList();
     }
 
     private string? ObterImagemUrl(string? caminho) => imagens.UrlPublica(caminho);
@@ -117,6 +116,32 @@ public sealed class AnuncioService(ResiControlContext db, IUsuarioMarketplace us
         await db.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
         return await BuscarAsync(anuncio.IdAnuncio, ct);
+    }
+
+    public async Task AdicionarFotoAsync(int id, IFormFile foto, CancellationToken ct)
+    {
+        ExigirPermissaoDeAnuncio();
+        var idEmpresa = await db.Anuncios.AsNoTracking()
+            .Where(a => a.IdAnuncio == id)
+            .Select(a => (int?)a.Lote.Residuo.LocalArmazenamento.IdEmpresa)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new MarketplaceNaoEncontradoException("Anúncio não encontrado.");
+        if (idEmpresa != usuario.IdEmpresa)
+            throw new MarketplaceAcessoNegadoException("O anúncio não pertence à sua empresa.");
+
+        var ordem = await db.ImagensAnuncios.Where(i => i.IdAnuncio == id)
+            .MaxAsync(i => (int?)i.OrdemImagem, ct) ?? 0;
+        var caminho = await imagens.SalvarAsync(foto, ct);
+        db.ImagensAnuncios.Add(new ImagemAnuncio { IdAnuncio = id, UrlImagem = caminho, OrdemImagem = ordem + 1 });
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            await imagens.RemoverAsync(caminho);
+            throw;
+        }
     }
 
     public async Task AlterarStatusAsync(int id, string status, CancellationToken ct)

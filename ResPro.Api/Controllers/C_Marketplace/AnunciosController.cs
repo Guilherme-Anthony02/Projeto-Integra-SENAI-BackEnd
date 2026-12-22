@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using ResPro.Api.Constantes;
 using ResPro.Api.DTOs.C_Marketplace;
 using ResPro.Api.Services.C_Marketplace;
+using ResPro.Api.Services.Imagens;
 
 namespace ResPro.Api.Controllers.C_Marketplace;
 
@@ -26,6 +27,16 @@ public sealed class AnunciosController(IAnuncioService service) : ControllerBase
     {
         try { var criado = await service.PublicarAsync(dto, ct); return CreatedAtAction(nameof(Buscar), new { id = criado.IdAnuncio }, criado); }
         catch (MarketplaceRegraDeNegocioException ex) { return Problem(detail: ex.Message, statusCode: 400); }
+        catch (MarketplaceAcessoNegadoException ex) { return Problem(detail: ex.Message, statusCode: 403); }
+        catch (MarketplaceNaoEncontradoException ex) { return Problem(detail: ex.Message, statusCode: 404); }
+    }
+
+    [HttpPost("{id:int}/foto")]
+    [Authorize]
+    public async Task<IActionResult> AdicionarFoto(int id, IFormFile foto, CancellationToken ct)
+    {
+        try { await service.AdicionarFotoAsync(id, foto, ct); return NoContent(); }
+        catch (ImagemInvalidaException ex) { return Problem(detail: ex.Message, statusCode: 400); }
         catch (MarketplaceAcessoNegadoException ex) { return Problem(detail: ex.Message, statusCode: 403); }
         catch (MarketplaceNaoEncontradoException ex) { return Problem(detail: ex.Message, statusCode: 404); }
     }
