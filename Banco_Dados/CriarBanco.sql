@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS `gestao_residuos_modelo`.`residuos` (
   `descricao` VARCHAR(255) NOT NULL,
   `classificacao` ENUM('PERIGOSO', 'NAO_PERIGOSO', 'NAO_CLASSIFICADO') NOT NULL,
   `unidade_medida` ENUM('kg', 't', 'L', 'm3', 'unidade') NOT NULL,
+  `imagem_url` VARCHAR(500) NULL,
   `data_cadastro` DATETIME NOT NULL,
   `ativo` TINYINT(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_residuo`),
@@ -208,6 +209,8 @@ CREATE TABLE IF NOT EXISTS `gestao_residuos_modelo`.`negociacoes` (
   `data_conclusao` DATETIME NULL,
   `forma_pagamento` ENUM('PIX', 'BOLETO', 'CRÉDITO', 'DÉBITO') NULL,
   `status` ENUM('PENDENTE', 'ACEITA', 'RECUSADA', 'CONCLUIDA', 'CANCELADA') NOT NULL DEFAULT 'PENDENTE',
+  `confirmacao_anunciante` TINYINT(1) NOT NULL DEFAULT 0,
+  `confirmacao_solicitante` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id_negociacao`),
   INDEX `id_empresa_solicitante` (`id_empresa_solicitante` ASC) ,
   CONSTRAINT `negociacoes_ibfk_1`
