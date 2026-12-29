@@ -17,6 +17,7 @@ public partial class Empresa
     public string Situacao { get; set; } = null!; // PENDENTE, APROVADA ou REPROVADA
     public DateTime DataCadastro { get; set; }
     public bool? Ativo { get; set; }
+    public string Situacao { get; set; } = "PENDENTE";
 
     public virtual ICollection<Destinacao> DestinacoesRecebidas { get; set; } = new List<Destinacao>();
     public virtual ICollection<Destinacao> DestinacoesEnviadas { get; set; } = new List<Destinacao>();
