@@ -89,3 +89,7 @@ Identificação e correção de inconsistências na estrutura compartilhada do s
 - **Models:** classes que representam as entidades do banco de dados.
 - **Services:** responsáveis pelas regras de negócio do sistema.
 - **Properties:** configurações
+
+## Integração local com o Angular
+
+A API deve ser iniciada pelo perfil HTTPS em `https://localhost:7077`. O servidor Angular encaminha `/api` para esse endereço por meio do proxy de desenvolvimento.

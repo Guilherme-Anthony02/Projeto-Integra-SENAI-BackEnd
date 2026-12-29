@@ -3,6 +3,7 @@ using ResPro.Api.Constantes;
 using ResPro.Api.Data;
 using ResPro.Api.DTOs.B_GestaoResiduos;
 using ResPro.Api.Models;
+using ResPro.Api.Services.Imagens;
 
 namespace ResPro.Api.Services.B_GestaoResiduos;
 
@@ -10,8 +11,8 @@ public interface IResiduoService
 {
     Task<List<ResiduoRespostaDto>> ListarAsync(ResiduoFiltroDto filtro);
     Task<ResultadoServico<ResiduoRespostaDto>> ObterAsync(int id);
-    Task<ResultadoServico<ResiduoRespostaDto>> CriarAsync(ResiduoCriarDto dto);
-    Task<ResultadoServico<ResiduoRespostaDto>> AtualizarAsync(int id, ResiduoAtualizarDto dto);
+    Task<ResultadoServico<ResiduoRespostaDto>> CriarAsync(ResiduoCriarDto dto, CancellationToken cancellationToken = default);
+    Task<ResultadoServico<ResiduoRespostaDto>> AtualizarAsync(int id, ResiduoAtualizarDto dto, CancellationToken cancellationToken = default);
     Task<ResultadoServico> AlterarAtivoAsync(int id, bool ativo);
 }
 
@@ -19,10 +20,17 @@ public interface IResiduoService
 public class ResiduoService : IResiduoService
 {
     private readonly ResiControlContext _context;
+    private readonly IImagemService _imagens;
+    private readonly ILogger<ResiduoService> _logger;
 
-    public ResiduoService(ResiControlContext context)
+    public ResiduoService(
+        ResiControlContext context,
+        IImagemService imagens,
+        ILogger<ResiduoService> logger)
     {
         _context = context;
+        _imagens = imagens;
+        _logger = logger;
     }
 
     // ===== Consultas =====
@@ -76,7 +84,9 @@ public class ResiduoService : IResiduoService
 
     // ===== Cadastro =====
 
-    public async Task<ResultadoServico<ResiduoRespostaDto>> CriarAsync(ResiduoCriarDto dto)
+    public async Task<ResultadoServico<ResiduoRespostaDto>> CriarAsync(
+        ResiduoCriarDto dto,
+        CancellationToken cancellationToken = default)
     {
         var nome = (dto.Nome ?? string.Empty).Trim();
         var descricao = (dto.Descricao ?? string.Empty).Trim();
@@ -91,15 +101,21 @@ public class ResiduoService : IResiduoService
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.NaoEncontrado, "Usuário não encontrado.");
         if (usuario.Ativo != true)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, "O usuário informado está inativo.");
+        if (!usuario.IdEmpresa.HasValue)
+            return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, "O usuário informado não pertence a uma empresa.");
 
         var local = await _context.LocaisArmazenamento.AsNoTracking()
             .FirstOrDefaultAsync(l => l.IdLocal == dto.IdLocalArmazenamento);
         if (local is null)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.NaoEncontrado, "Local de armazenamento não encontrado.");
 
-        var erroLocal = ValidarLocal(local, usuario.IdEmpresa);
+        var erroLocal = ValidarLocal(local, usuario.IdEmpresa.Value);
         if (erroLocal is not null)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, erroLocal);
+
+        var caminhoImagem = dto.Foto is null
+            ? null
+            : await _imagens.SalvarAsync(dto.Foto, cancellationToken);
 
         var residuo = new Residuo
         {
@@ -109,19 +125,31 @@ public class ResiduoService : IResiduoService
             Descricao = descricao,
             Classificacao = dto.Classificacao,
             UnidadeMedida = dto.UnidadeMedida,
+            ImagemUrl = caminhoImagem,
             DataCadastro = DateTime.Now,
             Ativo = true
         };
 
         _context.Residuos.Add(residuo);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await RemoverImagemSemFalhar(caminhoImagem);
+            throw;
+        }
 
         return await ObterAsync(residuo.IdResiduo);
     }
 
     // ===== Atualização =====
 
-    public async Task<ResultadoServico<ResiduoRespostaDto>> AtualizarAsync(int id, ResiduoAtualizarDto dto)
+    public async Task<ResultadoServico<ResiduoRespostaDto>> AtualizarAsync(
+        int id,
+        ResiduoAtualizarDto dto,
+        CancellationToken cancellationToken = default)
     {
         var residuo = await _context.Residuos
             .Include(r => r.Usuario)
@@ -130,6 +158,8 @@ public class ResiduoService : IResiduoService
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.NaoEncontrado, "Resíduo não encontrado.");
         if (residuo.Ativo != true)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, "Resíduo inativo. Reative-o antes de alterar.");
+        if (!residuo.Usuario.IdEmpresa.HasValue)
+            return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, "O usuário do resíduo não pertence a uma empresa.");
 
         var nome = (dto.Nome ?? string.Empty).Trim();
         var descricao = (dto.Descricao ?? string.Empty).Trim();
@@ -152,17 +182,34 @@ public class ResiduoService : IResiduoService
         if (local is null)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.NaoEncontrado, "Local de armazenamento não encontrado.");
 
-        var erroLocal = ValidarLocal(local, residuo.Usuario.IdEmpresa);
+        var erroLocal = ValidarLocal(local, residuo.Usuario.IdEmpresa.Value);
         if (erroLocal is not null)
             return ResultadoServico<ResiduoRespostaDto>.Falha(TipoErro.Validacao, erroLocal);
+
+        var imagemAnterior = residuo.ImagemUrl;
+        var imagemNova = dto.Foto is null
+            ? null
+            : await _imagens.SalvarAsync(dto.Foto, cancellationToken);
 
         residuo.Nome = nome;
         residuo.Descricao = descricao;
         residuo.Classificacao = dto.Classificacao;
         residuo.UnidadeMedida = dto.UnidadeMedida;
         residuo.IdLocalArmazenamento = dto.IdLocalArmazenamento;
+        residuo.ImagemUrl = imagemNova ?? imagemAnterior;
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await RemoverImagemSemFalhar(imagemNova);
+            throw;
+        }
+
+        if (imagemNova is not null && imagemAnterior is not null)
+            await RemoverImagemSemFalhar(imagemAnterior);
 
         return await ObterAsync(id);
     }
@@ -209,13 +256,14 @@ public class ResiduoService : IResiduoService
             IdResiduo = r.IdResiduo,
             IdUsuario = r.IdUsuario,
             NomeUsuario = r.Usuario.Nome,
-            IdEmpresa = r.Usuario.IdEmpresa,
+            IdEmpresa = r.Usuario.IdEmpresa!.Value,
             IdLocalArmazenamento = r.IdLocalArmazenamento,
             NomeLocalArmazenamento = r.LocalArmazenamento.Nome,
             Nome = r.Nome,
             Descricao = r.Descricao,
             Classificacao = r.Classificacao,
             UnidadeMedida = r.UnidadeMedida,
+            ImagemUrl = r.ImagemUrl,
             DataCadastro = r.DataCadastro,
             Ativo = r.Ativo == true,
             QuantidadeLotes = r.LotesResiduos.Count(),
@@ -243,5 +291,20 @@ public class ResiduoService : IResiduoService
         if (local.IdEmpresa != idEmpresaDoResiduo)
             return "O local de armazenamento pertence a outra empresa.";
         return null;
+    }
+
+    private async Task RemoverImagemSemFalhar(string? caminho)
+    {
+        if (string.IsNullOrWhiteSpace(caminho))
+            return;
+
+        try
+        {
+            await _imagens.RemoverAsync(caminho);
+        }
+        catch (Exception erro)
+        {
+            _logger.LogError(erro, "Não foi possível remover o arquivo de imagem {Caminho}.", caminho);
+        }
     }
 }

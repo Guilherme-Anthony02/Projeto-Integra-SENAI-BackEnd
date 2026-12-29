@@ -228,12 +228,21 @@ public class LoteService : ILoteService
             NomeResiduo = l.Residuo.Nome,
             Classificacao = l.Residuo.Classificacao,
             UnidadeMedida = l.Residuo.UnidadeMedida,
-            IdEmpresa = l.Residuo.Usuario.IdEmpresa,
+            IdEmpresa = l.Residuo.Usuario.IdEmpresa!.Value,
             IdLocalArmazenamento = l.Residuo.IdLocalArmazenamento,
             NomeLocalArmazenamento = l.Residuo.LocalArmazenamento.Nome,
             QuantidadeInicial = l.QuantidadeInicial,
             DataGeracao = l.DataGeracao,
             StatusReaproveitamento = l.StatusReaproveitamento,
+            QuantidadeLivre = l.QuantidadeInicial
+                - (l.Anuncios
+                    .Where(a => a.Status == StatusAnuncio.Ativo || a.Status == StatusAnuncio.Pausado)
+                    .Sum(a => (decimal?)a.QuantidadeOfertada) ?? 0m)
+                - (l.Anuncios
+                    .Where(a => a.Status == StatusAnuncio.Encerrado)
+                    .SelectMany(a => a.Negociacoes)
+                    .Where(n => n.Status == StatusNegociacao.Aceita || n.Status == StatusNegociacao.Concluida)
+                    .Sum(n => (decimal?)n.QuantidadeSolicitada) ?? 0m),
             PossuiAnuncios = l.Anuncios.Any(),
             PossuiNegociacoes = l.ItensNegociacao.Any()
         });

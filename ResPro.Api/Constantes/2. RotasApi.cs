@@ -16,6 +16,7 @@ public static class RotasApi
     // C - Marketplace
     public const string Anuncios = "api/anuncios";
     public const string ImagensAnuncios = "api/imagens-anuncios";
+    public const string Imagens = "api/imagens";
 
     // D - Negociações
     public const string Negociacoes = "api/negociacoes";

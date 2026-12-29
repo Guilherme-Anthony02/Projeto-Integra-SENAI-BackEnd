@@ -12,6 +12,8 @@ public partial class Negociacao
     public DateTime? DataConclusao { get; set; }
     public string? FormaPagamento { get; set; }
     public string Status { get; set; } = null!;
+    public bool ConfirmacaoAnunciante { get; set; }
+    public bool ConfirmacaoSolicitante { get; set; }
 
     public virtual Anuncio Anuncio { get; set; } = null!;
     public virtual Empresa EmpresaSolicitante { get; set; } = null!;

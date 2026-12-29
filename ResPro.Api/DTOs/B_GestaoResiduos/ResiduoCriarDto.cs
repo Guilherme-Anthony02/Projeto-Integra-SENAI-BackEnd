@@ -1,10 +1,13 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace ResPro.Api.DTOs.B_GestaoResiduos;
 
 // Dados enviados pelo front-end para cadastrar um resíduo.
 public class ResiduoCriarDto
 {
+    public IFormFile? Foto { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Informe o usuário responsável pelo cadastro.")]
     public int IdUsuario { get; set; }
 
@@ -31,6 +34,8 @@ public class ResiduoCriarDto
 // Dados enviados para atualizar um resíduo.
 public class ResiduoAtualizarDto
 {
+    public IFormFile? Foto { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Informe o local de armazenamento.")]
     public int IdLocalArmazenamento { get; set; }
 
@@ -78,6 +83,7 @@ public class ResiduoRespostaDto
     public string UnidadeMedida { get; set; } = null!;
     public DateTime DataCadastro { get; set; }
     public bool Ativo { get; set; }
+    public string? ImagemUrl { get; set; }
 
     // Quantos lotes o resíduo tem e a soma das quantidades iniciais deles.
     public int QuantidadeLotes { get; set; }

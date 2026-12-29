@@ -124,7 +124,6 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Bairro).HasMaxLength(100).HasColumnName("bairro");
             entity.Property(e => e.Cidade).HasMaxLength(100).HasColumnName("cidade");
             entity.Property(e => e.Estado).HasMaxLength(2).IsFixedLength().HasColumnName("estado");
-            entity.Property(e => e.Situacao).HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','APROVADA','REPROVADA')").HasColumnName("situacao");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
             entity.Property(e => e.Situacao).IsRequired().HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','APROVADA','REPROVADA')").HasColumnName("situacao");
@@ -249,6 +248,8 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.ValorNegociado).HasPrecision(10, 2).HasColumnName("valor_negociado");
             entity.Property(e => e.DataSolicitacao).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_solicitacao");
             entity.Property(e => e.DataConclusao).IsRequired(false).HasColumnType("datetime").HasColumnName("data_conclusao");
+            entity.Property(e => e.ConfirmacaoAnunciante).HasColumnName("confirmacao_anunciante");
+            entity.Property(e => e.ConfirmacaoSolicitante).HasColumnName("confirmacao_solicitante");
             entity.Property(e => e.FormaPagamento).HasColumnType("enum('PIX','BOLETO','CRÉDITO','DÉBITO')").HasColumnName("forma_pagamento");
             entity.Property(e => e.Status).HasDefaultValueSql("'PENDENTE'").HasColumnType("enum('PENDENTE','ACEITA','RECUSADA','CONCLUIDA','CANCELADA')").HasColumnName("status");
 
@@ -278,6 +279,7 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Descricao).HasMaxLength(255).HasColumnName("descricao");
             entity.Property(e => e.Classificacao).HasColumnType("enum('PERIGOSO','NAO_PERIGOSO','NAO_CLASSIFICADO')").HasColumnName("classificacao");
             entity.Property(e => e.UnidadeMedida).HasColumnType("enum('kg','t','L','m3','unidade')").HasColumnName("unidade_medida");
+            entity.Property(e => e.ImagemUrl).HasMaxLength(500).HasColumnName("imagem_url");
             entity.Property(e => e.DataCadastro).HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
 
@@ -309,13 +311,13 @@ public partial class ResiControlContext : DbContext
             entity.Property(e => e.Senha).HasMaxLength(255).HasColumnName("senha");
             entity.Property(e => e.Telefone).HasMaxLength(20).HasColumnName("telefone");
             entity.Property(e => e.Cargo).HasColumnType("enum('ADMINISTRADOR','GESTOR','OPERADOR')").HasColumnName("cargo");
-            entity.Property(e => e.PodeAnunciar).IsRequired().HasDefaultValueSql("'0'").HasColumnName("pode_anunciar");
             entity.Property(e => e.DataCadastro).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime").HasColumnName("data_cadastro");
             entity.Property(e => e.Ativo).IsRequired().HasDefaultValueSql("'1'").HasColumnName("ativo");
             entity.Property(e => e.PodeAnunciar).IsRequired().HasDefaultValue(false).HasColumnType("tinyint(1)").HasColumnName("pode_anunciar");
 
             entity.HasOne(d => d.Empresa).WithMany(p => p.Usuarios)
                 .HasForeignKey(d => d.IdEmpresa)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("usuarios_ibfk_1");
         });
